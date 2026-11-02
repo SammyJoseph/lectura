@@ -131,9 +131,9 @@ const SYLLABLE_PHONETIC_MAP = {
 	// Sílabas con C (fuerte -> k para evitar que el TTS las lea como siglas: CA->California, CO->Colombia/Company, CU->see you)
 	"ca": "ka", "co": "ko", "cu": "ku", "cán": "kán", "car": "kar", "cam": "kam", "cua": "kua",
 
-	// Sílabas con V y B (ve/be -> ve evita lectura de 'bé' como letra 'b con acento')
+	// Sílabas con V y B (ve/be -> ve evita lectura de 'bé' como letra 'b con acento', ba -> va evita deletreo 'B.A.')
 	"va": "va", "ve": "ve", "vi": "vi", "vo": "bo", "vu": "bu",
-	"ba": "ba", "be": "ve", "bi": "bi", "bo": "bo", "bu": "bu",
+	"ba": "va", "be": "ve", "bi": "bi", "bo": "bo", "bu": "bu",
 
 	// Sílabas con G (go -> go evita deletreo de 'GÓ')
 	"ga": "ga", "ge": "je", "gi": "ji", "go": "go", "gu": "gu", "gue": "ge", "gui": "gi",
@@ -163,8 +163,15 @@ const SYLLABLE_PHONETIC_MAP = {
 	// Sílabas con W (we -> güe evita que el TTS lo confunda con el pronombre en inglés 'we' /wi/)
 	"wa": "gua", "we": "güe", "wi": "güi", "wo": "guo", "wu": "gu",
 
-	// Sílabas con X
-	"xa": "xa", "xe": "xe", "xi": "xi", "xo": "xo", "xu": "xu",
+	// Sílabas con X (evita que el TTS deletree "equis...")
+	"xa": "sa", "xe": "se", "xi": "si", "xo": "so", "xu": "su",
+
+	// Sílabas con C suave y coda (evita deletreo "ce e re", etc.)
+	"cer": "ser", "cel": "sel", "cis": "sis",
+
+	// Diptongos y sílabas susceptibles de colisión con inglés o lectura errónea
+	"tie": "tié", "cie": "cié", "bue": "bué", "rue": "rué", "fue": "fué",
+	"puer": "puér", "pie": "pié", "rei": "rey",
 
 	// Sílabas con Z y C suave
 	"za": "za", "ze": "ce", "zi": "sí", "zo": "zo", "zu": "zu", "ce": "ce", "ci": "sí",
@@ -172,8 +179,8 @@ const SYLLABLE_PHONETIC_MAP = {
 	// Sílabas con CH
 	"cha": "cha", "che": "che", "chi": "chi", "cho": "cho", "chu": "chu",
 
-	// Sílabas con LL y Y (conservar ll natural sin forzar a 'y' para no inducir sheísmo)
-	"lla": "lla", "lle": "lle", "lli": "lli", "llo": "llo", "llu": "llu",
+	// Sílabas con LL y Y (usar pronunciación yeísta para evitar deletreo de dígrafo aislado)
+	"lla": "ya", "lle": "ye", "lli": "yi", "llo": "yo", "llu": "yu",
 	"ya": "ya", "ye": "ye", "yi": "yi", "yo": "yo", "yu": "yu",
 
 	// Sílabas acentuadas o con coda de Nivel 2 (evita lectura de 'A con acento' o 'I con acento')
@@ -386,6 +393,8 @@ function speakText(text, rate = 0.9) {
 /* ==========================================================================
    4.1 REPRODUCTOR HÍBRIDO DE SÍLABAS (AUDIO LOCAL FIRST + FALLBACK TTS)
    ========================================================================== */
+const SYLLABLE_AUDIO_VERSION = "2026.11.01.v2";
+
 const SyllableAudioPlayer = {
 	manifest: new Set(),
 	audioCache: new Map(),
@@ -394,7 +403,7 @@ const SyllableAudioPlayer = {
 
 	async init() {
 		try {
-			const res = await fetch("/audio/syllables/manifest.json?v=" + Date.now());
+			const res = await fetch(`/audio/syllables/manifest.json?v=${SYLLABLE_AUDIO_VERSION}`);
 			if (res.ok) {
 				const list = await res.json();
 				if (Array.isArray(list)) {
@@ -442,7 +451,7 @@ const SyllableAudioPlayer = {
 			try {
 				let audio = this.audioCache.get(slug);
 				if (!audio) {
-					audio = new Audio(`/audio/syllables/${slug}.mp3`);
+					audio = new Audio(`/audio/syllables/${slug}.mp3?v=${SYLLABLE_AUDIO_VERSION}`);
 					this.audioCache.set(slug, audio);
 				}
 				audio.currentTime = 0;

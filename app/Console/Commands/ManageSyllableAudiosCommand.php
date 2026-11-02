@@ -18,7 +18,8 @@ class ManageSyllableAudiosCommand extends Command
     protected $signature = 'audio:syllables
                             {--status : Muestra el estado de cobertura de las sílabas}
                             {--generate : Descarga y genera los archivos MP3 faltantes}
-                            {--force : Regenera todos los archivos MP3 aunque ya existan}';
+                            {--force : Regenera todos los archivos MP3 aunque ya existan}
+                            {--syllable= : Genera o regenera únicamente una sílaba específica}';
 
     /**
      * The console command description.
@@ -42,12 +43,20 @@ class ManageSyllableAudiosCommand extends Command
         'cam' => 'kam',
         'cua' => 'kua',
 
+        // Familia C suave con coda (evita deletreo letra por letra: "ce e re", etc.)
+        'cer' => 'ser',
+        'cel' => 'sel',
+        'cis' => 'sis',
+
         // Familia Q
         'que' => 'ke',
         'qui' => 'ki',
 
         // Familia S (sá evita sigla S.A. Sociedad Anónima)
         'sa' => 'sá',
+
+        // Familia B y V (ba evita sigla B.A. Buenos Aires -> va suena exactamente igual)
+        'ba' => 'va',
 
         // Familia J (já evita sigla J.A. Junta / Juez Árbitro)
         'ja' => 'já',
@@ -74,6 +83,35 @@ class ManageSyllableAudiosCommand extends Command
         'o' => 'o',
         'u' => 'u',
 
+        // Familia LL (evita que el TTS deletree "e-le e-le ..." al estar aisladas)
+        'lla' => 'ya',
+        'lle' => 'ye',
+        'lli' => 'yi',
+        'llo' => 'yo',
+        'llu' => 'yu',
+
+        // Familia X (evita deletreo de letra "equis a/e/o...")
+        'xa' => 'sa',
+        'xe' => 'se',
+        'xi' => 'si',
+        'xo' => 'so',
+        'xu' => 'su',
+
+        // Diptongos y sílabas susceptibles de colisión con inglés o lectura errónea
+        'tie' => 'tié',
+        'cie' => 'cié',
+        'bue' => 'bué',
+        'rue' => 'rué',
+        'fue' => 'fué',
+        'puer' => 'puér',
+        'pie' => 'pié',
+        'rei' => 'rey',
+        'dias' => 'días',
+        'dien' => 'dién',
+        'dio' => 'dió',
+        'via' => 'viá',
+        'vien' => 'vién',
+
         // Dígrafos y casos con coda
         'rra' => 'ra',
         'rre' => 're',
@@ -89,6 +127,16 @@ class ManageSyllableAudiosCommand extends Command
     ];
 
     /**
+     * Retorna el mapa fonético configurado.
+     *
+     * @return array<string, string>
+     */
+    public function getPhoneticMap(): array
+    {
+        return $this->phoneticMap;
+    }
+
+    /**
      * Execute the console command.
      */
     public function handle(): int
@@ -98,6 +146,28 @@ class ManageSyllableAudiosCommand extends Command
 
         $syllables = $this->collectAllSyllables();
         $this->info('Silabario total detectado en base de datos: '.count($syllables).' sílabas.');
+
+        $specificSyllable = $this->option('syllable');
+        if ($specificSyllable) {
+            $cleanSlug = $this->slugify((string) $specificSyllable);
+            if (! isset($syllables[$cleanSlug])) {
+                $this->error("La sílaba '{$specificSyllable}' no existe en el silabario de la BD.");
+
+                return self::FAILURE;
+            }
+            $phonetic = $syllables[$cleanSlug]['phonetic'];
+            $this->info("Regenerando sílaba específica: {$specificSyllable} -> {$cleanSlug}.mp3 (fonética: {$phonetic})");
+            $success = $this->generateSingleAudio($cleanSlug, $phonetic);
+            if ($success) {
+                $this->info("¡Audio generado exitosamente para '{$cleanSlug}'!");
+
+                return self::SUCCESS;
+            } else {
+                $this->error("Error descargando audio para '{$cleanSlug}'.");
+
+                return self::FAILURE;
+            }
+        }
 
         $shouldGenerate = (bool) $this->option('generate');
         $force = (bool) $this->option('force');
@@ -114,9 +184,28 @@ class ManageSyllableAudiosCommand extends Command
     }
 
     /**
+     * Genera o regenera un único archivo de audio para una sílaba dada.
+     */
+    public function generateSingleAudio(string $slug, ?string $phonetic = null): bool
+    {
+        $audioDir = public_path('audio/syllables');
+        File::ensureDirectoryExists($audioDir);
+        $cleanSlug = $this->slugify($slug);
+        $phoneticText = $phonetic ?: $this->resolvePhonetic($slug, null);
+        $filePath = $audioDir.DIRECTORY_SEPARATOR.$cleanSlug.'.mp3';
+
+        $success = $this->fetchAudioFile($phoneticText, $filePath);
+        if ($success) {
+            $this->updateManifest($audioDir);
+        }
+
+        return $success;
+    }
+
+    /**
      * Recolecta todas las sílabas del Nivel 1 y Nivel 2.
      *
-     * @return array<string, array{original: string, slug: string, phonetic: string}>
+     * @return array<string, array{original: string, slug: string, phonetic: string, levels: array<int>, words: array<string>}>
      */
     public function collectAllSyllables(): array
     {
@@ -130,28 +219,51 @@ class ManageSyllableAudiosCommand extends Command
             if ($slug === '') {
                 continue;
             }
-            $result[$slug] = [
-                'original' => $raw,
-                'slug' => $slug,
-                'phonetic' => $this->resolvePhonetic($raw, $w->phonetic),
-            ];
+            if (! isset($result[$slug])) {
+                $result[$slug] = [
+                    'original' => $raw,
+                    'slug' => $slug,
+                    'phonetic' => $this->resolvePhonetic($raw, $w->phonetic),
+                    'levels' => [1],
+                    'words' => [$raw],
+                ];
+            } else {
+                if (! in_array(1, $result[$slug]['levels'], true)) {
+                    $result[$slug]['levels'][] = 1;
+                }
+                if (! in_array($raw, $result[$slug]['words'], true)) {
+                    $result[$slug]['words'][] = $raw;
+                }
+            }
         }
 
         // 2. Sílabas de palabras de Nivel 2
         $level2Words = Word::where('level', 2)->get(['word', 'syllables']);
         foreach ($level2Words as $w) {
             $syllables = is_array($w->syllables) ? $w->syllables : [];
+            $wordName = (string) $w->word;
             foreach ($syllables as $syl) {
                 $raw = trim((string) $syl);
                 $slug = $this->slugify($raw);
-                if ($slug === '' || isset($result[$slug])) {
+                if ($slug === '') {
                     continue;
                 }
-                $result[$slug] = [
-                    'original' => $raw,
-                    'slug' => $slug,
-                    'phonetic' => $this->resolvePhonetic($raw, null),
-                ];
+                if (! isset($result[$slug])) {
+                    $result[$slug] = [
+                        'original' => $raw,
+                        'slug' => $slug,
+                        'phonetic' => $this->resolvePhonetic($raw, null),
+                        'levels' => [2],
+                        'words' => [$wordName],
+                    ];
+                } else {
+                    if (! in_array(2, $result[$slug]['levels'], true)) {
+                        $result[$slug]['levels'][] = 2;
+                    }
+                    if (! in_array($wordName, $result[$slug]['words'], true)) {
+                        $result[$slug]['words'][] = $wordName;
+                    }
+                }
             }
         }
 
@@ -244,7 +356,7 @@ class ManageSyllableAudiosCommand extends Command
     /**
      * Descarga el archivo de audio MP3 desde el servicio TTS con cabeceras de navegador.
      */
-    protected function fetchAudioFile(string $text, string $destinationPath): bool
+    public function fetchAudioFile(string $text, string $destinationPath): bool
     {
         try {
             $url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&q='.urlencode($text);
