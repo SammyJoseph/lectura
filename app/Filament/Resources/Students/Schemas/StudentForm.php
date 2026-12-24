@@ -93,7 +93,7 @@ class StudentForm
         $defaultNames = [
             1 => 'Silabario Aventurero',
             2 => 'Palabras Mágicas',
-            3 => 'Constructores de Palabras',
+            3 => 'Frases Mágicas',
             4 => 'Pequeños Lectores',
         ];
 

@@ -29,8 +29,8 @@ class LevelConfigurationSeeder extends Seeder
             ],
             [
                 'level' => 3,
-                'name' => 'Constructores de Palabras',
-                'description' => 'Arma y completa palabras divertidas',
+                'name' => 'Frases Mágicas',
+                'description' => 'Lee, ordena y descubre frases y oraciones cortas',
                 'required_stars' => 100,
                 'is_active' => true,
             ],

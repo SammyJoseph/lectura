@@ -117,6 +117,7 @@
 	     ==================================================================== --}}
 	<div id="game-arena" class="w-full flex flex-col items-center {{ $activeLevel > 0 ? '' : 'hidden' }}"
 		data-words="{{ json_encode($activeWords) }}"
+		data-phrases="{{ json_encode($activePhrases) }}"
 		data-level="{{ $activeLevel }}"
 		data-stars="{{ $levels[$activeLevel > 0 ? $activeLevel : 1]['stars'] ?? 0 }}"
 		data-target="{{ $levels[$activeLevel > 0 ? $activeLevel : 1]['target'] ?? 100 }}">
@@ -158,9 +159,14 @@
 					class="px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide bg-rose-100 text-rose-700">
 					🎤 LEO Y HABLO
 				</span>
-				<span id="level-name-badge" class="text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
-					Nivel {{ $activeLevel > 0 ? $activeLevel : 1 }}
-				</span>
+				<div class="flex items-center gap-1.5">
+					<span id="stage-badge" class="hidden text-xs font-black text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+						Etapa 1/3
+					</span>
+					<span id="level-name-badge" class="text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+						Nivel {{ $activeLevel > 0 ? $activeLevel : 1 }}
+					</span>
+				</div>
 			</div>
 
 			<!-- Barra de progreso del nivel adentro del juego -->
@@ -208,7 +214,7 @@
 				</button>
 				<button id="btn-listen-slow" class="btn-3d btn-slow">
 					<span>🐢</span>
-					<span>SÍLABAS</span>
+					<span id="btn-listen-slow-label">SÍLABAS</span>
 				</button>
 			</div>
 
@@ -251,6 +257,61 @@
 				<div id="slots-container" class="slots-box"></div>
 
 				<div id="tiles-pool" class="tiles-pool-box"></div>
+			</section>
+
+			<!-- Sección Nivel 3 - Modo A: Leo la Frase -->
+			<section id="section-level3-read" class="hidden w-full flex flex-col items-center">
+				<div id="phrase-read-display" class="phrase-display-box my-2"></div>
+
+				<p class="text-[11px] sm:text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 mb-2 text-center">
+					Toca una palabra si necesitas ayuda 💡
+				</p>
+
+				<button id="btn-mic-l3" type="button" class="btn-3d mic-btn" title="Toca para leer la frase">
+					<span id="mic-icon-l3">🎤</span>
+				</button>
+
+				<p id="mic-status-l3" class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mt-1 text-center">
+					TOCA EL MICRÓFONO Y LEE EN VOZ ALTA
+				</p>
+
+				<a id="btn-parent-approve-l3" href="#"
+					class="mt-3 text-xs font-semibold text-slate-400 hover:text-slate-600 underline decoration-slate-300 transition-colors">
+					¿Lo leyó bien? Avanzar →
+				</a>
+			</section>
+
+			<!-- Sección Nivel 3 - Modo B: Ordena la Frase -->
+			<section id="section-level3-order" class="hidden w-full flex flex-col items-center mt-2">
+				<div id="phrase-slots-container" class="slots-box phrase-slots-box"></div>
+
+				<div id="phrase-tiles-pool" class="tiles-pool-box phrase-tiles-pool"></div>
+			</section>
+
+			<!-- Sección Nivel 3 - Modo C: ¿Tiene sentido? -->
+			<section id="section-level3-sense" class="hidden w-full flex flex-col items-center">
+				<div id="phrase-sense-display" class="phrase-display-box my-2"></div>
+
+				<p class="text-[11px] sm:text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 mb-3 text-center">
+					Toca una palabra si necesitas ayuda 💡
+				</p>
+
+				<p class="text-xs sm:text-sm font-black text-slate-600 uppercase tracking-wider mb-3 text-center">
+					¿Esta frase tiene sentido o es una locura?
+				</p>
+
+				<div class="grid grid-cols-2 gap-3.5 w-full max-w-[360px]">
+					<button id="btn-sense-yes" type="button" class="btn-3d sense-btn sense-btn-yes">
+						<span class="text-3xl leading-none">✅</span>
+						<span class="font-display text-xl font-bold leading-tight">¡SÍ!</span>
+						<span class="text-[11px] font-extrabold opacity-90">Tiene sentido</span>
+					</button>
+					<button id="btn-sense-no" type="button" class="btn-3d sense-btn sense-btn-no">
+						<span class="text-3xl leading-none">🤪</span>
+						<span class="font-display text-xl font-bold leading-tight">¡NO!</span>
+						<span class="text-[11px] font-extrabold opacity-90">Es una locura</span>
+					</button>
+				</div>
 			</section>
 
 			<div id="feedback-banner"

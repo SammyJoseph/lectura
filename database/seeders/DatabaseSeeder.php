@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             LevelConfigurationSeeder::class,
             WordSeeder::class,
+            Level3PhraseSeeder::class,
             StudentSeeder::class,
         ]);
     }

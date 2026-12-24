@@ -94,7 +94,7 @@ test('authenticated student visits home and sees adventure levels menu', functio
     $response->assertSee('Arya Test');
     $response->assertSee('Palabras Mágicas');
     $response->assertSee('Silabario Aventurero');
-    $response->assertSee('Constructores de Palabras');
+    $response->assertSee('Frases Mágicas');
     $response->assertSee('Pequeños Lectores');
 });
 

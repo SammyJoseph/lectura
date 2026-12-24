@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Filament\Resources\Phrases\Pages;
+
+use App\Filament\Resources\Phrases\PhraseResource;
+use Filament\Actions\DeleteAction;
+use Filament\Resources\Pages\EditRecord;
+
+class EditPhrase extends EditRecord
+{
+    protected static string $resource = PhraseResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            DeleteAction::make(),
+        ];
+    }
+}

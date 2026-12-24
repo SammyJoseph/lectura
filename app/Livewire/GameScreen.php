@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\LevelConfiguration;
+use App\Models\Phrase;
 use App\Models\Student;
 use App\Models\Word;
 use Illuminate\View\View;
@@ -84,8 +85,8 @@ class GameScreen extends Component
                 'progress_gradient' => 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
             ],
             3 => [
-                'name' => 'Constructores de Palabras',
-                'description' => 'Arma y completa palabras divertidas',
+                'name' => 'Frases Mágicas',
+                'description' => 'Lee, ordena y descubre frases y oraciones cortas',
                 'theme' => 'from-amber-50 to-orange-50 border-amber-300 text-amber-800',
                 'shadow' => '#f59e0b',
                 'border' => 'border-amber-300',
@@ -152,6 +153,17 @@ class GameScreen extends Component
             ->toArray();
     }
 
+    /**
+     * @return array<int, array{id: int, text: string, emoji: string, stage: int, is_sensible: bool, fun_feedback: string|null}>
+     */
+    public function getPhrasesForLevel(int $level): array
+    {
+        return Phrase::where('level', $level)
+            ->where('is_active', true)
+            ->get(['id', 'text', 'emoji', 'stage', 'is_sensible', 'fun_feedback'])
+            ->toArray();
+    }
+
     public function selectLevel(int $level): void
     {
         $this->loadLevels();
@@ -164,6 +176,7 @@ class GameScreen extends Component
                 'stars' => $this->levels[$level]['stars'],
                 'target' => $this->levels[$level]['target'],
                 'words' => $this->getWordsForLevel($level),
+                'phrases' => $level === 3 ? $this->getPhrasesForLevel($level) : [],
             ]);
         }
     }
@@ -210,9 +223,11 @@ class GameScreen extends Component
     public function render(): View
     {
         $activeWords = $this->activeLevel > 0 ? $this->getWordsForLevel($this->activeLevel) : [];
+        $activePhrases = $this->activeLevel === 3 ? $this->getPhrasesForLevel(3) : [];
 
         return view('livewire.game-screen', [
             'activeWords' => $activeWords,
+            'activePhrases' => $activePhrases,
         ]);
     }
 }

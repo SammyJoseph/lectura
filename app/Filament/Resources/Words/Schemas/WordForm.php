@@ -17,9 +17,9 @@ class WordForm
                 Select::make('level')
                     ->label('Nivel')
                     ->options([
-                        1 => 'Nivel 1: Palabras Mágicas',
-                        2 => 'Nivel 2: Silabario Aventurero',
-                        3 => 'Nivel 3: Constructores de Palabras',
+                        1 => 'Nivel 1: Silabario Aventurero',
+                        2 => 'Nivel 2: Palabras Mágicas',
+                        3 => 'Nivel 3: Frases Mágicas',
                         4 => 'Nivel 4: Pequeños Lectores',
                     ])
                     ->default(1)
