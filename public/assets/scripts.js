@@ -97,6 +97,8 @@ function updateWordsPool(words) {
 			phonetic: w.phonetic || String(w.word || "").toLowerCase()
 		}));
 		shuffledDeck = shuffleArray(activeWordsPool);
+		state.level3SyllablesPool = buildLevel3ComplexSyllablesPool(activeWordsPool);
+		state.level3SyllableDeck = shuffleArray(state.level3SyllablesPool);
 	}
 }
 
@@ -187,7 +189,26 @@ const SYLLABLE_PHONETIC_MAP = {
 	"bé": "be", "bú": "bu", "dí": "di", "fá": "fa", "fín": "fin", "lá": "la",
 	"má": "ma", "món": "món", "ní": "ni", "pá": "pa", "ré": "re", "rí": "ri",
 	"rón": "rón", "tín": "tin", "tón": "tón", "ár": "ar", "íz": "is", "zza": "sa",
-	"rroz": "ros", "vión": "bión", "mión": "mión", "dor": "dor"
+	"rroz": "ros", "vión": "bión", "mión": "mión", "dor": "dor",
+
+	// Sílabas cerradas y trabadas del Nivel 3 (fallback TTS)
+	"cos": "kós", "com": "kom", "con": "kon", "cas": "kas", "lin": "lin", "ter": "ter",
+	"es": "es", "sol": "sol", "pul": "pul", "pas": "pas", "par": "par", "pal": "pal",
+	"per": "per", "sor": "sor", "nes": "nes", "ves": "bes", "vol": "bol", "ven": "bén",
+	"res": "res", "dis": "dis", "jol": "jol", "raz": "rás", "pue": "pué", "fie": "fié",
+	"sia": "siá", "ciar": "siár", "tria": "triá", "trac": "trak", "tren": "tren", "trom": "trom",
+	"tra": "trá", "tre": "tre", "tri": "trí", "tro": "tro", "tru": "trú",
+	"bla": "blá", "ble": "ble", "bli": "blí", "blo": "blo", "blu": "blú", "blan": "blán",
+	"bra": "brá", "bre": "bre", "bri": "brí", "bro": "bro", "bru": "brú",
+	"cla": "klá", "cle": "kle", "cli": "klí", "clo": "klo", "clu": "klú",
+	"cra": "krá", "cre": "kre", "cri": "krí", "cro": "kro", "cru": "krú", "cran": "krán", "cris": "krís",
+	"dra": "drá", "dre": "dre", "dri": "drí", "dro": "dro", "dru": "drú", "drez": "drés", "dril": "dríl",
+	"fla": "flá", "fle": "fle", "fli": "flí", "flo": "flo", "flu": "flú", "flar": "flár", "flau": "fláu",
+	"fra": "frá", "fre": "fre", "fri": "frí", "fro": "fro", "fru": "frú", "fras": "frás", "fraz": "frás", "fren": "frén",
+	"gla": "glá", "gle": "gle", "gli": "glí", "glo": "glo", "glu": "glú",
+	"gra": "grá", "gre": "greh", "gri": "grí", "gro": "gro", "gru": "grú", "gran": "grán",
+	"pla": "plá", "ple": "ple", "pli": "plí", "plo": "plo", "plu": "plú", "plan": "plán", "plar": "plár", "plau": "pláu",
+	"pra": "prá", "pre": "pre", "pri": "prí", "pro": "pro", "pru": "prú", "pran": "prán", "prar": "prár", "prin": "prín", "pron": "prón", "prue": "prué"
 };
 
 const LETTER_PHONETIC_MAP = {
@@ -200,7 +221,56 @@ const LETTER_PHONETIC_MAP = {
 };
 
 const DISTRACTOR_SYLLABLES = ["ma", "pa", "so", "lu", "te", "ca", "no", "mi", "la", "to", "pe", "sa"];
+const DISTRACTOR_COMPLEX_SYLLABLES = ["bra", "bro", "pla", "tre", "gre", "fre", "cla", "dra", "glo", "pri", "flo", "cos", "pal", "man", "sol", "tor"];
 const DISTRACTOR_LETTERS = ["m", "p", "s", "l", "t", "a", "e", "o", "u", "n", "c", "r"];
+
+/* Helpers fonológicos para Nivel 3 (Súper Palabras): detecta sílabas trabadas, cerradas y diptongos */
+function normalizeSyllableForCheck(syl) {
+	return String(syl || "")
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.replace(/[^a-zñ]/g, "")
+		.trim();
+}
+
+function isComplexSyllable(syl) {
+	const clean = normalizeSyllableForCheck(syl);
+	if (clean.length < 2) return false;
+	// Trabadas (bl, br, cl, cr, dr, fl, fr, gl, gr, pl, pr, tr)
+	if (/^(bl|br|cl|cr|dr|fl|fr|gl|gr|pl|pr|tr)/.test(clean)) return true;
+	// Cerradas (terminadas en consonante)
+	if (/[bcdfghjklmnñpqrstvwxyz]$/.test(clean)) return true;
+	// Diptongo real (ignorando la u muda de que/qui/gue/gui)
+	const withoutSilentU = clean.replace(/^(qu|gu)(?=[ei])/, "$1_");
+	if (/[aeiou]{2}/.test(withoutSilentU)) return true;
+	return false;
+}
+
+function getComplexSyllableGroup(syl) {
+	const clean = normalizeSyllableForCheck(syl).toUpperCase();
+	const blendMatch = clean.match(/^(BL|BR|CL|CR|DR|FL|FR|GL|GR|PL|PR|TR)/);
+	if (blendMatch) return blendMatch[1];
+	return clean.charAt(0);
+}
+
+function buildLevel3ComplexSyllablesPool(words) {
+	if (!Array.isArray(words) || !words.length) return [];
+	const seen = new Set();
+	const list = [];
+	words.forEach(w => {
+		const syls = Array.isArray(w.syllables) ? w.syllables : [];
+		syls.forEach(s => {
+			const upper = String(s || "").trim().toUpperCase();
+			const norm = normalizeSyllableForCheck(upper);
+			if (upper && norm && isComplexSyllable(upper) && !seen.has(norm)) {
+				seen.add(norm);
+				list.push(upper);
+			}
+		});
+	});
+	return list;
+}
 
 const FALLBACK_PHRASE_BANK = [
 	{ id: 1, text: "EL GATO NEGRO", emoji: "🐱⚫", stage: 1, is_sensible: true, fun_feedback: "¡Muy bien! Sí existen los gatos negros." },
@@ -241,19 +311,23 @@ const state = {
 	currentLevel: 1,
 	isUppercase: true,        // MAYÚSCULAS por defecto
 	unitMode: "syllables",    // "syllables" por defecto ("letters" opcional)
-	gameModeFilter: "random", // "random" | "speak" | "build"
-	currentMode: "speak",     // "speak" (Modo A) | "build" (Modo B)
-	level3ModeFilter: "random", // "random" | "read" | "order" | "sense"
-	currentLevel3Mode: "read",  // "read" | "order" | "sense"
+	gameModeFilter: "random",   // "random" | "speak" | "build" (Nivel 2)
+	currentMode: "speak",       // "speak" | "build" | "listen"
+	level3ModeFilter: "random", // "random" | "speak" | "build" | "listen" (Nivel 3)
+	level3CurrentSyllable: null,
+	level3SyllablesPool: [],
+	level3SyllableDeck: [],
+	level4ModeFilter: "random", // "random" | "read" | "order" | "sense" (Nivel 4)
+	currentLevel4Mode: "read",  // "read" | "order" | "sense"
 	currentPhraseObj: null,
 	lastPhraseId: null,
-	level3WordTargets: [],
-	level3PlacedWords: [],
-	level3TilePool: [],
-	level3MatchedIndices: new Set(),
-	level3FinalTranscript: "",
-	level3RecognitionTimer: null,
-	isListeningL3: false,
+	level4WordTargets: [],
+	level4PlacedWords: [],
+	level4TilePool: [],
+	level4MatchedIndices: new Set(),
+	level4FinalTranscript: "",
+	level4RecognitionTimer: null,
+	isListeningL4: false,
 	currentWordObj: null,
 	lastWordIndex: -1,
 	targetUnits: [],
@@ -262,8 +336,18 @@ const state = {
 	isListening: false,
 	isTransitioning: false,
 	slowTimers: [],
-	transitionTimers: []
+	transitionTimers: [],
+	unlockModalTimer: null
 };
+
+function hideUnlockModal() {
+	if (state.unlockModalTimer) {
+		clearTimeout(state.unlockModalTimer);
+		state.unlockModalTimer = null;
+	}
+	const unlockModal = document.getElementById("unlock-modal");
+	if (unlockModal) unlockModal.classList.add("hidden");
+}
 
 function clearTransitionTimers() {
 	if (Array.isArray(state.transitionTimers)) {
@@ -386,8 +470,8 @@ function updateLevelBadge() {
 	const levelBadge = document.getElementById("level-name-badge");
 	const stageBadge = document.getElementById("stage-badge");
 	if (stageBadge) {
-		if (state.currentLevel === 3) {
-			const stage = getLevel3Stage();
+		if (state.currentLevel === 4) {
+			const stage = getLevel4Stage();
 			const target = Math.max(1, state.targetStars || 100);
 			stageBadge.classList.remove("hidden");
 			stageBadge.textContent = state.stars >= target ? "⭐ ¡Todas!" : `Etapa ${stage}/3`;
@@ -403,6 +487,8 @@ function updateLevelBadge() {
 		levelBadge.className = "text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full";
 	} else if (state.currentLevel === 3) {
 		levelBadge.className = "text-xs font-black text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full";
+	} else if (state.currentLevel === 4) {
+		levelBadge.className = "text-xs font-black text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full";
 	} else {
 		levelBadge.className = "text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full";
 	}
@@ -472,7 +558,7 @@ function speakText(text, rate = 0.9) {
 /* ==========================================================================
    4.1 REPRODUCTOR HÍBRIDO DE SÍLABAS (AUDIO LOCAL FIRST + FALLBACK TTS)
    ========================================================================== */
-const SYLLABLE_AUDIO_VERSION = "2026.11.01.v2";
+const SYLLABLE_AUDIO_VERSION = "2026.12.29.v3";
 
 const SyllableAudioPlayer = {
 	manifest: new Set(),
@@ -703,20 +789,44 @@ function nextExercise() {
 	clearSlowTimers();
 	SyllableAudioPlayer.stop();
 	stopMicrophone();
-	stopLevel3Microphone();
+	stopLevel4Microphone();
 	hideFeedback();
 
-	if (state.currentLevel === 3) {
-		const l3Modes = ["read", "order", "sense"];
-		if (state.level3ModeFilter === "random") {
-			state.currentLevel3Mode = l3Modes[Math.floor(Math.random() * l3Modes.length)];
+	if (state.currentLevel === 5) {
+		renderCurrentExercise();
+		return;
+	}
+
+	if (state.currentLevel === 4) {
+		const l4Modes = ["read", "order", "sense"];
+		if (state.level4ModeFilter === "random") {
+			state.currentLevel4Mode = l4Modes[Math.floor(Math.random() * l4Modes.length)];
 		} else {
-			state.currentLevel3Mode = state.level3ModeFilter;
+			state.currentLevel4Mode = state.level4ModeFilter;
 		}
-		state.currentPhraseObj = pickPhraseForLevel3(state.currentLevel3Mode);
+		state.currentPhraseObj = pickPhraseForLevel4(state.currentLevel4Mode);
 		if (state.currentPhraseObj) {
 			state.lastPhraseId = state.currentPhraseObj.id;
 		}
+		renderCurrentExercise();
+		return;
+	}
+
+	if (state.currentLevel === 3) {
+		const l3Modes = ["speak", "build", "listen"];
+		if (state.level3ModeFilter === "random") {
+			state.currentMode = l3Modes[Math.floor(Math.random() * l3Modes.length)];
+		} else {
+			state.currentMode = state.level3ModeFilter;
+		}
+
+		if (state.currentMode === "listen") {
+			state.level3CurrentSyllable = pickRandomLevel3Syllable();
+			renderCurrentExercise();
+			return;
+		}
+
+		state.currentWordObj = pickRandomWord();
 		renderCurrentExercise();
 		return;
 	}
@@ -730,6 +840,90 @@ function nextExercise() {
 	}
 
 	renderCurrentExercise();
+}
+
+function pickRandomLevel3Syllable() {
+	const pool = state.level3SyllablesPool.length > 0
+		? state.level3SyllablesPool
+		: DISTRACTOR_COMPLEX_SYLLABLES.map(s => s.toUpperCase());
+
+	if (!state.level3SyllableDeck || state.level3SyllableDeck.length === 0) {
+		state.level3SyllableDeck = shuffleArray(pool);
+	}
+	const picked = state.level3SyllableDeck.pop();
+	if (pool.length > 1 && state.level3CurrentSyllable && picked === state.level3CurrentSyllable && state.level3SyllableDeck.length > 0) {
+		const alternative = state.level3SyllableDeck.pop();
+		state.level3SyllableDeck.push(picked);
+		return alternative;
+	}
+	return picked;
+}
+
+function renderLevel3SyllablesDiscrimination() {
+	const grid = document.getElementById("syllables-grid");
+	if (!grid || !state.level3CurrentSyllable) return;
+
+	grid.innerHTML = "";
+
+	const targetSyl = String(state.level3CurrentSyllable).toUpperCase();
+	const group = getComplexSyllableGroup(targetSyl);
+	const pool = state.level3SyllablesPool.length >= 4
+		? state.level3SyllablesPool
+		: DISTRACTOR_COMPLEX_SYLLABLES.map(s => s.toUpperCase());
+
+	// 1. Priorizar distractores del mismo grupo trabado (ej. BRA/BRE/BRI/BRO) o consonante inicial
+	const sameGroup = pool.filter(s => {
+		const upper = String(s).toUpperCase();
+		return upper !== targetSyl && getComplexSyllableGroup(upper) === group;
+	});
+	const pickedDistractors = shuffleArray(sameGroup).slice(0, 3);
+
+	// 2. Completar con otras sílabas complejas del mismo pool de Nivel 3
+	if (pickedDistractors.length < 3) {
+		const otherPool = pool.filter(s => {
+			const upper = String(s).toUpperCase();
+			return upper !== targetSyl && !pickedDistractors.includes(upper);
+		});
+		const shuffledOther = shuffleArray(otherPool);
+		while (pickedDistractors.length < 3 && shuffledOther.length > 0) {
+			pickedDistractors.push(shuffledOther.pop());
+		}
+	}
+
+	const options = shuffleArray([targetSyl, ...pickedDistractors]);
+
+	options.forEach(optSyl => {
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "syllable-card-btn l3-card btn-3d";
+		btn.dataset.syllable = optSyl;
+		btn.textContent = formatTextCase(optSyl);
+
+		btn.addEventListener("click", () => {
+			if (state.isTransitioning) return;
+
+			if (optSyl === targetSyl) {
+				btn.classList.add("correct");
+				SoundFX.pop();
+				SyllableAudioPlayer.play(optSyl, 0.95);
+				triggerSuccess();
+			} else {
+				btn.classList.add("wrong");
+				SoundFX.nudge();
+				setTimeout(() => {
+					SyllableAudioPlayer.play(targetSyl, 0.88);
+				}, 150);
+			}
+		});
+
+		grid.appendChild(btn);
+	});
+
+	setTimeout(() => {
+		if (state.currentLevel === 3 && state.currentMode === "listen" && state.level3CurrentSyllable) {
+			SyllableAudioPlayer.play(targetSyl, 0.9);
+		}
+	}, 180);
 }
 
 function getConsonantPrefix(rawWord) {
@@ -824,24 +1018,48 @@ function renderCurrentExercise() {
 	const sectionA = document.getElementById("section-mode-a");
 	const sectionB = document.getElementById("section-mode-b");
 	const sectionSyllables = document.getElementById("section-syllables");
-	const sectionL3Read = document.getElementById("section-level3-read");
-	const sectionL3Order = document.getElementById("section-level3-order");
-	const sectionL3Sense = document.getElementById("section-level3-sense");
+	const sectionPhrasesRead = document.getElementById("section-phrases-read");
+	const sectionPhrasesOrder = document.getElementById("section-phrases-order");
+	const sectionPhrasesSense = document.getElementById("section-phrases-sense");
+	const sectionComingSoon = document.getElementById("section-coming-soon");
 	const btnToggleMode = document.getElementById("btn-toggle-mode");
 	const badgeLevel1Mode = document.getElementById("badge-level1-mode");
 	const skipLabel = document.getElementById("skip-label");
+	const skipRow = document.getElementById("btn-skip")?.parentElement;
 	const slowLabel = document.getElementById("btn-listen-slow-label");
 
-	// Limpiar secciones de Nivel 3 por defecto al renderizar cualquier nivel
-	if (sectionL3Read) sectionL3Read.classList.add("hidden");
-	if (sectionL3Order) sectionL3Order.classList.add("hidden");
-	if (sectionL3Sense) sectionL3Sense.classList.add("hidden");
+	// Limpiar secciones dinámicas por defecto al renderizar cualquier nivel
+	if (sectionPhrasesRead) sectionPhrasesRead.classList.add("hidden");
+	if (sectionPhrasesOrder) sectionPhrasesOrder.classList.add("hidden");
+	if (sectionPhrasesSense) sectionPhrasesSense.classList.add("hidden");
+	if (sectionComingSoon) sectionComingSoon.classList.add("hidden");
+	if (skipRow) skipRow.classList.remove("hidden");
 	if (emojiBtn) emojiBtn.classList.remove("scene-emoji");
 
 	// ==========================================================
-	// CASO C: NIVEL 3 - FRASES MÁGICAS (ORACIONES CORTAS)
+	// CASO E: NIVEL 5 - PEQUEÑOS LECTORES (PRÓXIMAMENTE)
 	// ==========================================================
-	if (state.currentLevel === 3) {
+	if (state.currentLevel === 5) {
+		if (btnToggleMode) btnToggleMode.classList.add("hidden");
+		if (badgeLevel1Mode) badgeLevel1Mode.classList.add("hidden");
+		if (emojiBtn) emojiBtn.classList.add("hidden");
+		if (audioRow) audioRow.classList.add("hidden");
+		if (sectionSyllables) sectionSyllables.classList.add("hidden");
+		if (sectionA) sectionA.classList.add("hidden");
+		if (sectionB) sectionB.classList.add("hidden");
+		if (skipRow) skipRow.classList.add("hidden");
+		if (badge) {
+			badge.textContent = "📚 PRÓXIMAMENTE";
+			badge.className = "px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide bg-rose-100 text-rose-700";
+		}
+		if (sectionComingSoon) sectionComingSoon.classList.remove("hidden");
+		return;
+	}
+
+	// ==========================================================
+	// CASO D: NIVEL 4 - FRASES MÁGICAS (ORACIONES CORTAS)
+	// ==========================================================
+	if (state.currentLevel === 4) {
 		if (!state.currentPhraseObj) return;
 		if (btnToggleMode) btnToggleMode.classList.remove("hidden");
 		if (badgeLevel1Mode) badgeLevel1Mode.classList.add("hidden");
@@ -851,7 +1069,31 @@ function renderCurrentExercise() {
 		if (emojiBtn) emojiBtn.classList.remove("hidden");
 		if (skipLabel) skipLabel.textContent = "OTRA FRASE";
 		if (slowLabel) slowLabel.textContent = "PALABRAS";
-		renderLevel3Exercise();
+		renderLevel4Exercise();
+		return;
+	}
+
+	// ==========================================================
+	// CASO C: NIVEL 3 - MODO ESCUCHO Y TOCO (SÍLABAS TRABADAS)
+	// ==========================================================
+	if (state.currentLevel === 3 && state.currentMode === "listen") {
+		if (btnToggleMode) btnToggleMode.classList.remove("hidden");
+		if (badgeLevel1Mode) badgeLevel1Mode.classList.add("hidden");
+		if (skipLabel) skipLabel.textContent = "OTRA SÍLABA";
+		if (slowLabel) slowLabel.textContent = "SÍLABAS";
+
+		if (badge) {
+			badge.textContent = "👂 ESCUCHO Y TOCO";
+			badge.className = "px-3.5 py-1 rounded-full text-xs font-extrabold tracking-wide bg-amber-100 text-amber-800";
+		}
+
+		if (emojiBtn) emojiBtn.classList.add("hidden");
+		if (audioRow) audioRow.classList.add("hidden");
+		if (sectionA) sectionA.classList.add("hidden");
+		if (sectionB) sectionB.classList.add("hidden");
+		if (sectionSyllables) sectionSyllables.classList.remove("hidden");
+
+		renderLevel3SyllablesDiscrimination();
 		return;
 	}
 
@@ -966,7 +1208,8 @@ function renderModeA() {
 				syllablesHelper.appendChild(sep);
 			} else {
 				const chip = document.createElement("span");
-				chip.className = "px-3.5 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-300 text-amber-900 font-display font-bold text-lg";
+				const highlightComplex = state.currentLevel === 3 && isComplexSyllable(syl);
+				chip.className = "px-3.5 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-300 text-amber-900 font-display font-bold text-lg" + (highlightComplex ? " syllable-chip-complex" : "");
 				chip.textContent = formatTextCase(syl);
 				syllablesHelper.appendChild(chip);
 			}
@@ -1144,11 +1387,44 @@ function setupAndRenderModeB() {
 
 	const playableValues = rawUnits.filter(u => !u.isSpace).map(u => u.value);
 
-	const distractorSource = state.unitMode === "syllables" ? DISTRACTOR_SYLLABLES : DISTRACTOR_LETTERS;
-	const lowerPlayable = playableValues.map(v => v.toLowerCase());
-	const availableDistractors = distractorSource.filter(d => !lowerPlayable.includes(d.toLowerCase()));
+	let shuffledDistractors = [];
+	if (state.unitMode === "syllables" && state.currentLevel === 3) {
+		const lowerPlayableSet = new Set(playableValues.map(v => normalizeSyllableForCheck(v)));
+		const targetGroups = new Set(
+			playableValues.filter(v => isComplexSyllable(v)).map(v => getComplexSyllableGroup(v))
+		);
+		const complexPool = state.level3SyllablesPool.length > 0
+			? state.level3SyllablesPool
+			: DISTRACTOR_COMPLEX_SYLLABLES.map(s => s.toUpperCase());
 
-	const shuffledDistractors = [...availableDistractors].sort(() => Math.random() - 0.5).slice(0, 3);
+		const sameGroupCandidates = complexPool.filter(s => {
+			const norm = normalizeSyllableForCheck(s);
+			return norm && !lowerPlayableSet.has(norm) && targetGroups.has(getComplexSyllableGroup(s));
+		});
+		const otherComplexCandidates = complexPool.filter(s => {
+			const norm = normalizeSyllableForCheck(s);
+			return norm && !lowerPlayableSet.has(norm) && !targetGroups.has(getComplexSyllableGroup(s));
+		});
+		const fallbackCandidates = DISTRACTOR_COMPLEX_SYLLABLES.filter(s => {
+			const norm = normalizeSyllableForCheck(s);
+			return norm && !lowerPlayableSet.has(norm);
+		});
+
+		const pickedSet = new Set();
+		for (const c of [...shuffleArray(sameGroupCandidates), ...shuffleArray(otherComplexCandidates), ...shuffleArray(fallbackCandidates)]) {
+			const norm = normalizeSyllableForCheck(c);
+			if (!pickedSet.has(norm)) {
+				pickedSet.add(norm);
+				shuffledDistractors.push(c.toLowerCase());
+				if (shuffledDistractors.length >= 3) break;
+			}
+		}
+	} else {
+		const distractorSource = state.unitMode === "syllables" ? DISTRACTOR_SYLLABLES : DISTRACTOR_LETTERS;
+		const lowerPlayable = playableValues.map(v => v.toLowerCase());
+		const availableDistractors = distractorSource.filter(d => !lowerPlayable.includes(d.toLowerCase()));
+		shuffledDistractors = [...availableDistractors].sort(() => Math.random() - 0.5).slice(0, 3);
+	}
 	const combined = [...playableValues, ...shuffledDistractors];
 
 	state.tilePool = combined
@@ -1244,9 +1520,9 @@ function removePlacedTileAt(index) {
 }
 
 /* ==========================================================================
-   8.5 LÓGICA DEL NIVEL 3: FRASES MÁGICAS (3 MODOS + PROGRESIÓN)
+   8.5 LÓGICA DEL NIVEL 4: FRASES MÁGICAS (3 MODOS + PROGRESIÓN)
    ========================================================================== */
-function getLevel3Stage() {
+function getLevel4Stage() {
 	const safeTarget = Math.max(1, state.targetStars || 100);
 	const ratio = state.stars / safeTarget;
 	if (ratio < 0.33) return 1;
@@ -1266,7 +1542,7 @@ function tokenizePhrase(text) {
 		.filter(Boolean);
 }
 
-function pickPhraseForLevel3(mode) {
+function pickPhraseForLevel4(mode) {
 	const sourcePool = activePhrasesPool.length > 0 ? activePhrasesPool : FALLBACK_PHRASE_BANK;
 	const requiresSensible = (mode === "read" || mode === "order");
 
@@ -1289,7 +1565,7 @@ function pickPhraseForLevel3(mode) {
 	const targetStars = Math.max(1, state.targetStars || 100);
 	let stageCandidates = candidates;
 	if (state.stars < targetStars) {
-		const currentStage = getLevel3Stage();
+		const currentStage = getLevel4Stage();
 		if (currentStage === 1) {
 			const s1 = candidates.filter(p => p.stage === 1);
 			if (s1.length > 0) stageCandidates = s1;
@@ -1349,20 +1625,20 @@ function speakPhraseSlow() {
 	});
 }
 
-function renderLevel3Exercise() {
+function renderLevel4Exercise() {
 	const badge = document.getElementById("mode-badge");
 	const emojiBtn = document.getElementById("emoji-btn");
 	const emojiEl = document.getElementById("word-emoji");
 	const emojiSpeakerBadge = document.getElementById("emoji-speaker-badge");
 	const audioRow = document.getElementById("audio-controls-row");
-	const sectionRead = document.getElementById("section-level3-read");
-	const sectionOrder = document.getElementById("section-level3-order");
-	const sectionSense = document.getElementById("section-level3-sense");
+	const sectionRead = document.getElementById("section-phrases-read");
+	const sectionOrder = document.getElementById("section-phrases-order");
+	const sectionSense = document.getElementById("section-phrases-sense");
 
 	if (emojiEl) emojiEl.classList.remove("emoji-reveal-anim");
 	if (emojiBtn) emojiBtn.classList.remove("scene-emoji");
 
-	if (state.currentLevel3Mode === "read") {
+	if (state.currentLevel4Mode === "read") {
 		if (emojiEl) emojiEl.textContent = "❓";
 		if (emojiBtn) {
 			emojiBtn.classList.add("mystery");
@@ -1376,11 +1652,11 @@ function renderLevel3Exercise() {
 		}
 		if (sectionRead) sectionRead.classList.remove("hidden");
 
-		state.level3MatchedIndices = new Set();
-		renderLevel3ReadPhrase();
-		const statusText = document.getElementById("mic-status-l3");
+		state.level4MatchedIndices = new Set();
+		renderLevel4ReadPhrase();
+		const statusText = document.getElementById("mic-status-phrases");
 		if (statusText) statusText.textContent = "TOCA EL MICRÓFONO Y LEE EN VOZ ALTA";
-	} else if (state.currentLevel3Mode === "order") {
+	} else if (state.currentLevel4Mode === "order") {
 		if (emojiEl) emojiEl.textContent = state.currentPhraseObj.emoji;
 		if (emojiBtn) {
 			emojiBtn.classList.remove("mystery");
@@ -1395,10 +1671,10 @@ function renderLevel3Exercise() {
 		}
 		if (sectionOrder) sectionOrder.classList.remove("hidden");
 
-		setupAndRenderLevel3Order();
+		setupAndRenderLevel4Order();
 
 		setTimeout(() => {
-			if (state.currentLevel === 3 && state.currentLevel3Mode === "order" && state.currentPhraseObj) {
+			if (state.currentLevel === 4 && state.currentLevel4Mode === "order" && state.currentPhraseObj) {
 				speakPlainSpanish(state.currentPhraseObj.text, 0.88);
 			}
 		}, 180);
@@ -1417,7 +1693,7 @@ function renderLevel3Exercise() {
 		}
 		if (sectionSense) sectionSense.classList.remove("hidden");
 
-		renderLevel3SensePhrase();
+		renderLevel4SensePhrase();
 		const btnYes = document.getElementById("btn-sense-yes");
 		const btnNo = document.getElementById("btn-sense-no");
 		[btnYes, btnNo].forEach(b => {
@@ -1429,45 +1705,39 @@ function renderLevel3Exercise() {
 	}
 }
 
-function renderLevel3ReadPhrase() {
+function renderLevel4ReadPhrase() {
 	const container = document.getElementById("phrase-read-display");
 	if (!container || !state.currentPhraseObj) return;
 	container.innerHTML = "";
 
 	const tokens = tokenizePhrase(state.currentPhraseObj.text);
 	tokens.forEach((token, idx) => {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "phrase-word-btn" + (state.level3MatchedIndices.has(idx) ? " word-matched" : "");
-		btn.dataset.wordIdx = String(idx);
-		btn.textContent = formatTextCase(token);
-		btn.title = "Toca para escuchar esta palabra";
-		btn.addEventListener("click", () => speakWordHint(token, btn));
-		container.appendChild(btn);
+		const wordEl = document.createElement("span");
+		wordEl.className = "phrase-word-btn phrase-word-static" + (state.level4MatchedIndices.has(idx) ? " word-matched" : "");
+		wordEl.dataset.wordIdx = String(idx);
+		wordEl.textContent = formatTextCase(token);
+		container.appendChild(wordEl);
 	});
 }
 
-function renderLevel3SensePhrase() {
+function renderLevel4SensePhrase() {
 	const container = document.getElementById("phrase-sense-display");
 	if (!container || !state.currentPhraseObj) return;
 	container.innerHTML = "";
 
 	const tokens = tokenizePhrase(state.currentPhraseObj.text);
 	tokens.forEach(token => {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "phrase-word-btn";
-		btn.textContent = formatTextCase(token);
-		btn.title = "Toca para escuchar esta palabra";
-		btn.addEventListener("click", () => speakWordHint(token, btn));
-		container.appendChild(btn);
+		const wordEl = document.createElement("span");
+		wordEl.className = "phrase-word-btn phrase-word-static";
+		wordEl.textContent = formatTextCase(token);
+		container.appendChild(wordEl);
 	});
 }
 
-/* ---- Nivel 3 Modo A: Micrófono tolerante a pausas para frases ---- */
-let level3Recognition = null;
+/* ---- Nivel 4 Modo A: Micrófono tolerante a pausas para frases ---- */
+let level4Recognition = null;
 
-function initLevel3SpeechRecognition() {
+function initLevel4SpeechRecognition() {
 	const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 	if (!SpeechRec) return null;
 
@@ -1478,19 +1748,19 @@ function initLevel3SpeechRecognition() {
 	rec.maxAlternatives = 3;
 
 	rec.onstart = () => {
-		state.isListeningL3 = true;
-		state.level3FinalTranscript = "";
-		const micBtn = document.getElementById("btn-mic-l3");
-		const statusText = document.getElementById("mic-status-l3");
+		state.isListeningL4 = true;
+		state.level4FinalTranscript = "";
+		const micBtn = document.getElementById("btn-mic-phrases");
+		const statusText = document.getElementById("mic-status-phrases");
 		if (micBtn) micBtn.classList.add("listening");
 		if (statusText) statusText.textContent = "👂 ¡TE ESCUCHO! LEE LA FRASE...";
 		hideFeedback();
 
-		if (state.level3RecognitionTimer) clearTimeout(state.level3RecognitionTimer);
-		state.level3RecognitionTimer = setTimeout(() => {
-			if (state.isListeningL3 && !state.isTransitioning) {
-				stopLevel3Microphone();
-				showFeedback("¡Casi! Inténtalo otra vez o toca una palabra si necesitas ayuda 🌟", "warn");
+		if (state.level4RecognitionTimer) clearTimeout(state.level4RecognitionTimer);
+		state.level4RecognitionTimer = setTimeout(() => {
+			if (state.isListeningL4 && !state.isTransitioning) {
+				stopLevel4Microphone();
+				showFeedback("¡Casi! Inténtalo otra vez 🌟", "warn");
 			}
 		}, 12000);
 	};
@@ -1508,71 +1778,71 @@ function initLevel3SpeechRecognition() {
 				interim += " " + part;
 			}
 		}
-		state.level3FinalTranscript = (finalText + " " + interim).trim();
-		const completed = evaluateLevel3Speech(state.level3FinalTranscript);
+		state.level4FinalTranscript = (finalText + " " + interim).trim();
+		const completed = evaluateLevel4Speech(state.level4FinalTranscript);
 		if (completed) {
-			stopLevel3Microphone();
+			stopLevel4Microphone();
 			triggerSuccess();
 		}
 	};
 
 	rec.onerror = () => {
 		const wasTransitioning = state.isTransitioning;
-		stopLevel3Microphone();
+		stopLevel4Microphone();
 		if (!wasTransitioning) {
-			showFeedback("¡Casi! Inténtalo otra vez o toca una palabra si necesitas ayuda 🌟", "warn");
+			showFeedback("¡Casi! Inténtalo otra vez 🌟", "warn");
 		}
 	};
 
 	rec.onend = () => {
-		const wasListening = state.isListeningL3;
+		const wasListening = state.isListeningL4;
 		const wasTransitioning = state.isTransitioning;
-		stopLevel3Microphone();
+		stopLevel4Microphone();
 		if (wasListening && !wasTransitioning) {
-			showFeedback("¡Casi! Inténtalo otra vez o toca una palabra si necesitas ayuda 🌟", "warn");
+			showFeedback("¡Casi! Inténtalo otra vez 🌟", "warn");
 		}
 	};
 
 	return rec;
 }
 
-function stopLevel3Microphone() {
-	if (state.level3RecognitionTimer) {
-		clearTimeout(state.level3RecognitionTimer);
-		state.level3RecognitionTimer = null;
+function stopLevel4Microphone() {
+	if (state.level4RecognitionTimer) {
+		clearTimeout(state.level4RecognitionTimer);
+		state.level4RecognitionTimer = null;
 	}
-	state.isListeningL3 = false;
-	const micBtn = document.getElementById("btn-mic-l3");
-	const statusText = document.getElementById("mic-status-l3");
+	state.isListeningL4 = false;
+	const micBtn = document.getElementById("btn-mic-phrases");
+	const statusText = document.getElementById("mic-status-phrases");
 	if (micBtn) micBtn.classList.remove("listening");
 	if (statusText) statusText.textContent = "TOCA EL MICRÓFONO Y LEE EN VOZ ALTA";
-	if (level3Recognition) {
-		try { level3Recognition.abort(); } catch (e) { }
+	if (level4Recognition) {
+		try { level4Recognition.abort(); } catch (e) { }
 	}
 }
 
-function toggleLevel3Microphone() {
+function toggleLevel4Microphone() {
 	if (state.isTransitioning) return;
 	SoundFX.pop();
 
-	if (state.isListeningL3) {
-		stopLevel3Microphone();
+	if (state.isListeningL4) {
+		stopLevel4Microphone();
 		return;
 	}
 
-	if (!level3Recognition) {
-		level3Recognition = initLevel3SpeechRecognition();
+	if (!level4Recognition) {
+		level4Recognition = initLevel4SpeechRecognition();
 	}
 
-	if (!level3Recognition) {
+	if (!level4Recognition) {
 		showFeedback("Tu navegador no tiene micrófono activo. Usa el enlace de abajo para avanzar 🌟", "warn");
 		return;
 	}
 
 	try {
-		level3Recognition.start();
+		level4Recognition.start();
 	} catch (e) {
-		stopLevel3Microphone();
+		stopLevel4Microphone();
 	}
 }
 
@@ -1599,7 +1869,7 @@ function isWordMatchedInSpeech(targetPhon, spokenTokens) {
 	return false;
 }
 
-function evaluateLevel3Speech(transcript) {
+function evaluateLevel4Speech(transcript) {
 	if (!state.currentPhraseObj) return false;
 	const targetTokens = tokenizePhrase(state.currentPhraseObj.text);
 	const spokenRaw = normalizeString(transcript);
@@ -1616,8 +1886,8 @@ function evaluateLevel3Speech(transcript) {
 		const isContent = targetPhon.length >= 3;
 		if (isContent) contentTotal++;
 
-		if (state.level3MatchedIndices.has(idx) || isWordMatchedInSpeech(targetPhon, spokenTokens)) {
-			state.level3MatchedIndices.add(idx);
+		if (state.level4MatchedIndices.has(idx) || isWordMatchedInSpeech(targetPhon, spokenTokens)) {
+			state.level4MatchedIndices.add(idx);
 			matchedCount++;
 			if (isContent) contentMatched++;
 			const btn = document.querySelector(`#phrase-read-display .phrase-word-btn[data-word-idx="${idx}"]`);
@@ -1631,7 +1901,7 @@ function evaluateLevel3Speech(transcript) {
 	return contentMatched >= contentTotal && (matchedCount / targetTokens.length) >= 0.8;
 }
 
-/* ---- Nivel 3 Modo B: Ordena la Frase (siempre con 2 palabras distractoras) ---- */
+/* ---- Nivel 4 Modo B: Ordena la Frase (siempre con 2 palabras distractoras) ---- */
 function pickPhraseDistractors(targetTokens, stage, count = 2) {
 	const targetNormSet = new Set(
 		targetTokens.map(t => normalizeString(stripOuterPunctuation(t))).filter(Boolean)
@@ -1677,25 +1947,25 @@ function pickPhraseDistractors(targetTokens, stage, count = 2) {
 	return picked;
 }
 
-function setupAndRenderLevel3Order() {
+function setupAndRenderLevel4Order() {
 	if (!state.currentPhraseObj) return;
 	const tokens = tokenizePhrase(state.currentPhraseObj.text);
-	state.level3WordTargets = tokens;
-	state.level3PlacedWords = [];
+	state.level4WordTargets = tokens;
+	state.level4PlacedWords = [];
 
 	const distractors = pickPhraseDistractors(tokens, state.currentPhraseObj.stage || 1, 2);
 	const combined = [...tokens, ...distractors];
 
-	state.level3TilePool = shuffleArray(combined).map((val, idx) => ({
+	state.level4TilePool = shuffleArray(combined).map((val, idx) => ({
 		id: "pword-" + idx + "-" + Math.random().toString(36).slice(2, 6),
 		value: val,
 		used: false
 	}));
 
-	renderLevel3OrderElements();
+	renderLevel4OrderElements();
 }
 
-function renderLevel3OrderElements() {
+function renderLevel4OrderElements() {
 	const slotsContainer = document.getElementById("phrase-slots-container");
 	const tilesPool = document.getElementById("phrase-tiles-pool");
 	if (!slotsContainer || !tilesPool) return;
@@ -1703,8 +1973,8 @@ function renderLevel3OrderElements() {
 	slotsContainer.innerHTML = "";
 	tilesPool.innerHTML = "";
 
-	state.level3WordTargets.forEach((_, idx) => {
-		const placed = state.level3PlacedWords[idx];
+	state.level4WordTargets.forEach((_, idx) => {
+		const placed = state.level4PlacedWords[idx];
 		const slotEl = document.createElement("div");
 		if (placed) {
 			slotEl.className = "phrase-slot-filled";
@@ -1718,7 +1988,7 @@ function renderLevel3OrderElements() {
 		slotsContainer.appendChild(slotEl);
 	});
 
-	state.level3TilePool.forEach(tile => {
+	state.level4TilePool.forEach(tile => {
 		const btn = document.createElement("button");
 		btn.type = "button";
 		btn.className = "btn-3d phrase-tile-btn" + (tile.used ? " used" : "");
@@ -1731,20 +2001,20 @@ function renderLevel3OrderElements() {
 
 function handlePhraseTileSelect(tile) {
 	if (state.isTransitioning || tile.used) return;
-	const nextIndex = state.level3PlacedWords.length;
-	if (nextIndex >= state.level3WordTargets.length) return;
+	const nextIndex = state.level4PlacedWords.length;
+	if (nextIndex >= state.level4WordTargets.length) return;
 
 	speakPlainSpanish(stripOuterPunctuation(tile.value), 0.9);
 
-	const expected = state.level3WordTargets[nextIndex];
+	const expected = state.level4WordTargets[nextIndex];
 	if (tile.value.toLowerCase() === expected.toLowerCase()) {
 		SoundFX.pop();
 		tile.used = true;
-		state.level3PlacedWords.push(tile);
+		state.level4PlacedWords.push(tile);
 		hideFeedback();
-		renderLevel3OrderElements();
+		renderLevel4OrderElements();
 
-		if (state.level3PlacedWords.length === state.level3WordTargets.length) {
+		if (state.level4PlacedWords.length === state.level4WordTargets.length) {
 			triggerSuccess();
 		}
 	} else {
@@ -1755,14 +2025,14 @@ function handlePhraseTileSelect(tile) {
 
 function removePlacedPhraseWordAt(index) {
 	if (state.isTransitioning) return;
-	const removed = state.level3PlacedWords.splice(index);
+	const removed = state.level4PlacedWords.splice(index);
 	removed.forEach(t => { t.used = false; });
 	SoundFX.pop();
-	renderLevel3OrderElements();
+	renderLevel4OrderElements();
 }
 
-/* ---- Nivel 3 Modo C: ¿Tiene sentido? ---- */
-function handleLevel3SenseChoice(userSaysSensible) {
+/* ---- Nivel 4 Modo C: ¿Tiene sentido? ---- */
+function handleLevel4SenseChoice(userSaysSensible) {
 	if (state.isTransitioning || !state.currentPhraseObj) return;
 
 	const btnYes = document.getElementById("btn-sense-yes");
@@ -1854,6 +2124,8 @@ function updateGameProgressBar(stars, target = state.targetStars || 100, animate
 			fillEl.style.background = "linear-gradient(90deg, #34d399 0%, #10b981 100%)";
 		} else if (state.currentLevel === 3) {
 			fillEl.style.background = "linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)";
+		} else if (state.currentLevel === 4) {
+			fillEl.style.background = "linear-gradient(90deg, #38bdf8 0%, #0ea5e9 100%)";
 		} else {
 			fillEl.style.background = "linear-gradient(90deg, #fb7185 0%, #f43f5e 100%)";
 		}
@@ -1925,7 +2197,12 @@ function syncStarWithBackend(level = 1) {
 				}
 
 				if (res && res.unlockedNextLevel) {
-					setTimeout(() => {
+					if (state.unlockModalTimer) clearTimeout(state.unlockModalTimer);
+					state.unlockModalTimer = setTimeout(() => {
+						state.unlockModalTimer = null;
+						const gameArena = document.getElementById("game-arena");
+						if (gameArena && gameArena.classList.contains("hidden")) return;
+						if (state.currentLevel !== level) return;
 						const unlockModal = document.getElementById("unlock-modal");
 						if (unlockModal) unlockModal.classList.remove("hidden");
 						if (typeof confetti === "function") {
@@ -1969,7 +2246,7 @@ function triggerSuccess() {
 	const emojiEl = document.getElementById("word-emoji");
 	const emojiBtn = document.getElementById("emoji-btn");
 
-	if (state.currentLevel === 3 && state.currentPhraseObj && emojiEl) {
+	if (state.currentLevel === 4 && state.currentPhraseObj && emojiEl) {
 		emojiEl.textContent = state.currentPhraseObj.emoji;
 		if (emojiBtn) {
 			emojiBtn.classList.remove("mystery");
@@ -1978,7 +2255,7 @@ function triggerSuccess() {
 		emojiEl.classList.remove("emoji-reveal-anim");
 		void emojiEl.offsetWidth;
 		emojiEl.classList.add("emoji-reveal-anim");
-	} else if (state.currentLevel !== 1 && state.currentWordObj && state.currentWordObj.emoji && emojiEl) {
+	} else if (state.currentLevel !== 1 && !(state.currentLevel === 3 && state.currentMode === "listen") && state.currentWordObj && state.currentWordObj.emoji && emojiEl) {
 		emojiEl.textContent = state.currentWordObj.emoji;
 		if (emojiBtn) emojiBtn.classList.remove("mystery");
 		emojiEl.classList.remove("emoji-reveal-anim");
@@ -1992,12 +2269,12 @@ function triggerSuccess() {
 
 	// Transición directa y fluida a la siguiente sílaba, palabra o frase
 	let delayBeforeNext = 800;
-	if (state.currentLevel === 1) {
+	if (state.currentLevel === 1 || (state.currentLevel === 3 && state.currentMode === "listen")) {
 		delayBeforeNext = 750;
-	} else if (state.currentLevel === 3) {
-		if (state.currentLevel3Mode === "sense") {
+	} else if (state.currentLevel === 4) {
+		if (state.currentLevel4Mode === "sense") {
 			delayBeforeNext = 1900;
-		} else if (state.currentLevel3Mode === "read") {
+		} else if (state.currentLevel4Mode === "read") {
 			delayBeforeNext = 1350;
 		} else {
 			delayBeforeNext = 1000;
@@ -2024,11 +2301,29 @@ function updateModeButtonsUI() {
 	if (state.currentLevel === 3) {
 		const l3Configs = {
 			random: { icon: "🎲", label: "Aleatorio", classNames: "bg-indigo-100 text-indigo-800 border-indigo-300", shadow: "#818cf8" },
+			speak: { icon: "🎤", label: "Hablar", classNames: "bg-rose-100 text-rose-800 border-rose-300", shadow: "#fb7185" },
+			build: { icon: "🧩", label: "Armar", classNames: "bg-sky-100 text-sky-800 border-sky-300", shadow: "#38bdf8" },
+			listen: { icon: "👂", label: "Sílabas", classNames: "bg-amber-100 text-amber-800 border-amber-300", shadow: "#f59e0b" }
+		};
+		const currentCfg = l3Configs[state.level3ModeFilter] || l3Configs.random;
+		if (iconEl) iconEl.textContent = currentCfg.icon;
+		if (labelEl) labelEl.textContent = currentCfg.label;
+		if (btnToggleMode) {
+			btnToggleMode.className = `btn-3d btn-pill ${currentCfg.classNames}`;
+			btnToggleMode.style.setProperty("--btn-shadow", currentCfg.shadow);
+			btnToggleMode.style.boxShadow = `0 3px 0 ${currentCfg.shadow}`;
+		}
+		return;
+	}
+
+	if (state.currentLevel === 4) {
+		const l4Configs = {
+			random: { icon: "🎲", label: "Aleatorio", classNames: "bg-indigo-100 text-indigo-800 border-indigo-300", shadow: "#818cf8" },
 			read: { icon: "🎤", label: "Hablar", classNames: "bg-rose-100 text-rose-800 border-rose-300", shadow: "#fb7185" },
 			order: { icon: "🧩", label: "Ordenar", classNames: "bg-sky-100 text-sky-800 border-sky-300", shadow: "#38bdf8" },
 			sense: { icon: "🤪", label: "¿Sentido?", classNames: "bg-amber-100 text-amber-800 border-amber-300", shadow: "#f59e0b" }
 		};
-		const currentCfg = l3Configs[state.level3ModeFilter] || l3Configs.random;
+		const currentCfg = l4Configs[state.level4ModeFilter] || l4Configs.random;
 		if (iconEl) iconEl.textContent = currentCfg.icon;
 		if (labelEl) labelEl.textContent = currentCfg.label;
 		if (btnToggleMode) {
@@ -2129,6 +2424,7 @@ window.addEventListener("DOMContentLoaded", () => {
 	updateGameProgressBar(state.stars, state.targetStars || 100, false);
 
 	window.addEventListener("level-started", (event) => {
+		hideUnlockModal();
 		const detail = event.detail?.[0] || event.detail || {};
 		if (detail.level !== undefined) {
 			state.currentLevel = parseInt(detail.level, 10) || 1;
@@ -2174,20 +2470,22 @@ window.addEventListener("DOMContentLoaded", () => {
 		if (labelCaseMobile) labelCaseMobile.textContent = state.isUppercase ? "MAY" : "min";
 		SoundFX.pop();
 
-		if (state.currentLevel === 1) {
+		if (state.currentLevel === 1 || (state.currentLevel === 3 && state.currentMode === "listen")) {
 			// Actualizar en vivo las tarjetas de sílabas sin recargar el ejercicio
 			document.querySelectorAll(".syllable-card-btn").forEach(btn => {
 				const syl = btn.dataset.syllable;
 				if (syl) btn.textContent = formatTextCase(syl);
 			});
-		} else if (state.currentLevel === 3) {
-			if (state.currentLevel3Mode === "read") {
-				renderLevel3ReadPhrase();
-			} else if (state.currentLevel3Mode === "order") {
-				renderLevel3OrderElements();
+		} else if (state.currentLevel === 4) {
+			if (state.currentLevel4Mode === "read") {
+				renderLevel4ReadPhrase();
+			} else if (state.currentLevel4Mode === "order") {
+				renderLevel4OrderElements();
 			} else {
-				renderLevel3SensePhrase();
+				renderLevel4SensePhrase();
 			}
+		} else if (state.currentLevel === 5) {
+			// Próximamente
 		} else if (state.currentMode === "speak") {
 			renderModeA();
 		} else {
@@ -2198,11 +2496,15 @@ window.addEventListener("DOMContentLoaded", () => {
 	// Nivel 1: Por defecto siempre sílabas. El botón está deshabilitado.
 
 	const modesCycle = ["random", "speak", "build"];
-	const l3ModesCycle = ["random", "read", "order", "sense"];
+	const l3ModesCycle = ["random", "speak", "build", "listen"];
+	const l4ModesCycle = ["random", "read", "order", "sense"];
 	document.getElementById("btn-toggle-mode")?.addEventListener("click", () => {
 		if (state.currentLevel === 3) {
 			const nextIndex = (l3ModesCycle.indexOf(state.level3ModeFilter) + 1) % l3ModesCycle.length;
 			state.level3ModeFilter = l3ModesCycle[nextIndex];
+		} else if (state.currentLevel === 4) {
+			const nextIndex = (l4ModesCycle.indexOf(state.level4ModeFilter) + 1) % l4ModesCycle.length;
+			state.level4ModeFilter = l4ModesCycle[nextIndex];
 		} else {
 			const nextIndex = (modesCycle.indexOf(state.gameModeFilter) + 1) % modesCycle.length;
 			state.gameModeFilter = modesCycle[nextIndex];
@@ -2213,40 +2515,46 @@ window.addEventListener("DOMContentLoaded", () => {
 	});
 	updateModeButtonsUI();
 
-	document.getElementById("btn-return-menu")?.addEventListener("click", () => {
+	const handleReturnToMenu = () => {
+		hideUnlockModal();
 		clearSlowTimers();
 		clearTransitionTimers();
 		stopMicrophone();
-		stopLevel3Microphone();
+		stopLevel4Microphone();
 		SyllableAudioPlayer.stop();
 		if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-	});
+	};
+	document.getElementById("btn-return-menu")?.addEventListener("click", handleReturnToMenu);
+	document.getElementById("btn-unlock-return-menu")?.addEventListener("click", handleReturnToMenu);
 
 	document.getElementById("btn-replay-syllable")?.addEventListener("click", () => {
-		if (state.currentWordObj) {
+		if (state.currentLevel === 3 && state.currentMode === "listen" && state.level3CurrentSyllable) {
+			SoundFX.pop();
+			SyllableAudioPlayer.play(state.level3CurrentSyllable, 0.9);
+		} else if (state.currentWordObj) {
 			SoundFX.pop();
 			SyllableAudioPlayer.play(state.currentWordObj.word, 0.9);
 		}
 	});
 
 	document.getElementById("btn-listen-word")?.addEventListener("click", () => {
-		if (state.currentLevel === 3 && state.currentPhraseObj) {
+		if (state.currentLevel === 4 && state.currentPhraseObj) {
 			speakPlainSpanish(state.currentPhraseObj.text, 0.88);
 		} else if (state.currentWordObj) {
 			speakText(state.currentWordObj.phonetic, 0.9);
 		}
 	});
 	document.getElementById("btn-listen-slow")?.addEventListener("click", () => {
-		if (state.currentLevel === 3) {
+		if (state.currentLevel === 4) {
 			speakPhraseSlow();
 		} else {
 			speakSlowSyllables();
 		}
 	});
 	document.getElementById("emoji-btn")?.addEventListener("click", () => {
-		if (state.currentLevel === 3 && state.currentLevel3Mode === "order" && state.currentPhraseObj) {
+		if (state.currentLevel === 4 && state.currentLevel4Mode === "order" && state.currentPhraseObj) {
 			speakPlainSpanish(state.currentPhraseObj.text, 0.88);
-		} else if (state.currentLevel !== 3 && state.currentMode === "build" && state.currentWordObj) {
+		} else if (state.currentLevel !== 4 && state.currentMode === "build" && state.currentWordObj) {
 			speakText(state.currentWordObj.phonetic, 0.9);
 		}
 	});
@@ -2257,14 +2565,14 @@ window.addEventListener("DOMContentLoaded", () => {
 		triggerSuccess();
 	});
 
-	document.getElementById("btn-mic-l3")?.addEventListener("click", toggleLevel3Microphone);
-	document.getElementById("btn-parent-approve-l3")?.addEventListener("click", (e) => {
+	document.getElementById("btn-mic-phrases")?.addEventListener("click", toggleLevel4Microphone);
+	document.getElementById("btn-parent-approve-phrases")?.addEventListener("click", (e) => {
 		e.preventDefault();
-		stopLevel3Microphone();
+		stopLevel4Microphone();
 		triggerSuccess();
 	});
-	document.getElementById("btn-sense-yes")?.addEventListener("click", () => handleLevel3SenseChoice(true));
-	document.getElementById("btn-sense-no")?.addEventListener("click", () => handleLevel3SenseChoice(false));
+	document.getElementById("btn-sense-yes")?.addEventListener("click", () => handleLevel4SenseChoice(true));
+	document.getElementById("btn-sense-no")?.addEventListener("click", () => handleLevel4SenseChoice(false));
 
 	document.getElementById("btn-skip")?.addEventListener("click", () => {
 		SoundFX.pop();

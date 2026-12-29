@@ -372,6 +372,7 @@
                 <option value="all">Todos los niveles</option>
                 <option value="1">Nivel 1 (Aventurero)</option>
                 <option value="2">Nivel 2 (Palabras Mágicas)</option>
+                <option value="3">Nivel 3 (Súper Palabras)</option>
             </select>
 
             <select wire:model.live="statusFilter" class="audit-select">

@@ -14,10 +14,10 @@ class LevelConfigurationForm
         return $schema
             ->components([
                 TextInput::make('level')
-                    ->label('Número de Nivel (1 a 4)')
+                    ->label('Número de Nivel (1 a 5)')
                     ->numeric()
                     ->minValue(1)
-                    ->maxValue(4)
+                    ->maxValue(5)
                     ->required()
                     ->disabled(fn (?LevelConfiguration $record) => $record !== null),
 

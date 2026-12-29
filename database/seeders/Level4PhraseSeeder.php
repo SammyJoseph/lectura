@@ -5,15 +5,17 @@ namespace Database\Seeders;
 use App\Models\Phrase;
 use Illuminate\Database\Seeder;
 
-class Level3PhraseSeeder extends Seeder
+class Level4PhraseSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * Seeds 108 progressive phrases and short sentences for Level 3 (Frases Mágicas).
+     * Seeds 108 progressive phrases and short sentences for Level 4 (Frases Mágicas).
      * 3 stages x 36 phrases each (24 sensible + 12 silly), without punctuation marks.
      */
     public function run(): void
     {
+        Phrase::where('level', 4)->delete();
+
         $phrases = [
             // =================================================================
             // ETAPA 1 (2–3 palabras): trabadas suaves, sin signos
@@ -148,7 +150,7 @@ class Level3PhraseSeeder extends Seeder
         foreach ($phrases as $item) {
             Phrase::updateOrCreate(
                 [
-                    'level' => 3,
+                    'level' => 4,
                     'text' => $item['text'],
                 ],
                 [

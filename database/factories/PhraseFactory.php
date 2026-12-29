@@ -18,7 +18,7 @@ class PhraseFactory extends Factory
     public function definition(): array
     {
         return [
-            'level' => 3,
+            'level' => 4,
             'stage' => 1,
             'text' => 'EL GATO NEGRO',
             'emoji' => '🐱⚫',

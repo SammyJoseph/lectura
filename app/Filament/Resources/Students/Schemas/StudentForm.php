@@ -93,13 +93,14 @@ class StudentForm
         $defaultNames = [
             1 => 'Silabario Aventurero',
             2 => 'Palabras Mágicas',
-            3 => 'Frases Mágicas',
-            4 => 'Pequeños Lectores',
+            3 => 'Súper Palabras',
+            4 => 'Frases Mágicas',
+            5 => 'Pequeños Lectores',
         ];
 
         $toggles = [];
 
-        for ($lvl = 1; $lvl <= 4; $lvl++) {
+        for ($lvl = 1; $lvl <= Student::TOTAL_LEVELS; $lvl++) {
             $defaultName = $defaultNames[$lvl] ?? "Nivel {$lvl}";
 
             $toggles[] = Toggle::make("level_{$lvl}_unlocked")

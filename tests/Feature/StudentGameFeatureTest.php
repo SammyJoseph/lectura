@@ -92,8 +92,9 @@ test('authenticated student visits home and sees adventure levels menu', functio
 
     $response->assertStatus(200);
     $response->assertSee('Arya Test');
-    $response->assertSee('Palabras Mágicas');
     $response->assertSee('Silabario Aventurero');
+    $response->assertSee('Palabras Mágicas');
+    $response->assertSee('Súper Palabras');
     $response->assertSee('Frases Mágicas');
     $response->assertSee('Pequeños Lectores');
 });
@@ -265,10 +266,12 @@ test('filament list words page provides tabs per level with word counts', functi
     $page = new ListWords;
     $tabs = $page->getTabs();
 
-    expect($tabs)->toHaveKeys(['nivel_1', 'nivel_2', 'nivel_3', 'nivel_4']);
+    expect($tabs)->toHaveKeys(['nivel_1', 'nivel_2', 'nivel_3', 'nivel_4', 'nivel_5']);
     expect((int) $tabs['nivel_1']->getBadge())->toBeGreaterThanOrEqual(100);
     expect((int) $tabs['nivel_2']->getBadge())->toBeGreaterThanOrEqual(100);
-    expect((int) $tabs['nivel_3']->getBadge())->toBe(0);
+    expect((int) $tabs['nivel_3']->getBadge())->toBeGreaterThanOrEqual(120);
+    expect((int) $tabs['nivel_4']->getBadge())->toBe(0);
+    expect((int) $tabs['nivel_5']->getBadge())->toBe(0);
 });
 
 test('words can be retrieved for level 2 and passed to game arena', function () {

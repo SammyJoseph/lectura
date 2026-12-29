@@ -30,7 +30,7 @@ class SyllableAuditor extends Page
 
     public string $search = '';
 
-    public string $levelFilter = 'all'; // all, 1, 2
+    public string $levelFilter = 'all'; // all, 1, 2, 3
 
     public string $statusFilter = 'all'; // all, ok, suspicious, missing
 
@@ -154,6 +154,9 @@ class SyllableAuditor extends Page
                 continue;
             }
             if ($this->levelFilter === '2' && ! in_array(2, $item['levels'], true)) {
+                continue;
+            }
+            if ($this->levelFilter === '3' && ! in_array(3, $item['levels'], true)) {
                 continue;
             }
 

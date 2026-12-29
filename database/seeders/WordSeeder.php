@@ -15,6 +15,7 @@ class WordSeeder extends Seeder
         $this->call([
             Level1SyllableSeeder::class,
             Level2WordSeeder::class,
+            Level3WordSeeder::class,
         ]);
     }
 }

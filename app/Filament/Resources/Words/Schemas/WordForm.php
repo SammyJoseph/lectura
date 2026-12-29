@@ -19,8 +19,9 @@ class WordForm
                     ->options([
                         1 => 'Nivel 1: Silabario Aventurero',
                         2 => 'Nivel 2: Palabras Mágicas',
-                        3 => 'Nivel 3: Frases Mágicas',
-                        4 => 'Nivel 4: Pequeños Lectores',
+                        3 => 'Nivel 3: Súper Palabras',
+                        4 => 'Nivel 4: Frases Mágicas',
+                        5 => 'Nivel 5: Pequeños Lectores',
                     ])
                     ->default(1)
                     ->required(),

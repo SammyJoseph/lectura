@@ -45,7 +45,7 @@ class StudentsTable
                     ->label('Niveles Habilitados')
                     ->state(function (Student $record): array {
                         $unlocked = [];
-                        for ($i = 1; $i <= 4; $i++) {
+                        for ($i = 1; $i <= Student::TOTAL_LEVELS; $i++) {
                             if ($record->isLevelUnlocked($i)) {
                                 $unlocked[] = "Nivel {$i}";
                             }

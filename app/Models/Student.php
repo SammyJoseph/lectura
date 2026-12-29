@@ -34,6 +34,11 @@ class Student extends Model
      */
     public const TARGET_STARS_PER_LEVEL = 100;
 
+    /**
+     * Cantidad total de niveles disponibles en la aplicación.
+     */
+    public const TOTAL_LEVELS = 5;
+
     protected static function booted(): void
     {
         static::creating(function (Student $student): void {
@@ -66,11 +71,11 @@ class Student extends Model
     }
 
     /**
-     * Initialize progress entries for levels 1 to 4 if they don't exist.
+     * Initialize progress entries for levels 1 to TOTAL_LEVELS if they don't exist.
      */
     public function initializeLevels(): void
     {
-        for ($level = 1; $level <= 4; $level++) {
+        for ($level = 1; $level <= self::TOTAL_LEVELS; $level++) {
             $this->levelProgress()->firstOrCreate(
                 ['level' => $level],
                 [
@@ -129,7 +134,7 @@ class Student extends Model
 
         $targetStars = LevelConfiguration::getRequiredStarsForLevel($level, self::TARGET_STARS_PER_LEVEL);
 
-        if ($progress->stars >= $targetStars && $level < 4) {
+        if ($progress->stars >= $targetStars && $level < self::TOTAL_LEVELS) {
             $nextLevel = $level + 1;
             $nextProgress = $this->getProgressForLevel($nextLevel);
 

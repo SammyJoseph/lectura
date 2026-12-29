@@ -124,6 +124,130 @@ class ManageSyllableAudiosCommand extends Command
         'mion' => 'mión',
         'gui' => 'gi',
         'gue' => 'ge',
+
+        // Sílabas cerradas y trabadas del Nivel 3 (evita deletreo, siglas o lectura en inglés)
+        'cos' => 'kós',
+        'com' => 'kom',
+        'con' => 'kon',
+        'cas' => 'kas',
+        'lin' => 'lin',
+        'ter' => 'ter',
+        'es' => 'es',
+        'sol' => 'sol',
+        'pul' => 'pul',
+        'pas' => 'pas',
+        'par' => 'par',
+        'pal' => 'pal',
+        'per' => 'per',
+        'sor' => 'sor',
+        'nes' => 'nes',
+        'ves' => 'bes',
+        'vol' => 'bol',
+        'ven' => 'bén',
+        'res' => 'res',
+        'dis' => 'dis',
+        'juel' => 'juel',
+        'jol' => 'jol',
+        'raz' => 'rás',
+        'pue' => 'pué',
+        'fie' => 'fié',
+        'sia' => 'siá',
+        'ciar' => 'siár',
+        'tria' => 'triá',
+        'trac' => 'trak',
+        'tren' => 'tren',
+        'trom' => 'trom',
+        'tre' => 'tre',
+        'tra' => 'trá',
+        'tri' => 'trí',
+        'tro' => 'tro',
+        'tru' => 'trú',
+
+        // Trabadas BL / BR
+        'bla' => 'blá',
+        'ble' => 'ble',
+        'bli' => 'blí',
+        'blo' => 'blo',
+        'blu' => 'blú',
+        'blan' => 'blán',
+        'bra' => 'brá',
+        'bre' => 'bre',
+        'bri' => 'brí',
+        'bro' => 'bro',
+        'bru' => 'brú',
+
+        // Trabadas CL / CR (k evita deletreo C-L / C-R)
+        'cla' => 'klá',
+        'cle' => 'kle',
+        'cli' => 'klí',
+        'clo' => 'klo',
+        'clu' => 'klú',
+        'cra' => 'krá',
+        'cre' => 'kre',
+        'cri' => 'krí',
+        'cro' => 'kro',
+        'cru' => 'krú',
+        'cran' => 'krán',
+        'cris' => 'krís',
+
+        // Trabadas DR (dra evita "Doctora")
+        'dra' => 'drá',
+        'dre' => 'dre',
+        'dri' => 'drí',
+        'dro' => 'dro',
+        'dru' => 'drú',
+        'drez' => 'drés',
+        'dril' => 'dríl',
+
+        // Trabadas FL / FR
+        'fla' => 'flá',
+        'fle' => 'fle',
+        'fli' => 'flí',
+        'flo' => 'flo',
+        'flu' => 'flú',
+        'flar' => 'flár',
+        'flau' => 'fláu',
+        'fra' => 'frá',
+        'fre' => 'fre',
+        'fri' => 'frí',
+        'fro' => 'fro',
+        'fru' => 'frú',
+        'fras' => 'frás',
+        'fraz' => 'frás',
+        'fren' => 'frén',
+
+        // Trabadas GL / GR
+        'gla' => 'glá',
+        'gle' => 'gle',
+        'gli' => 'glí',
+        'glo' => 'glo',
+        'glu' => 'glú',
+        'gra' => 'grá',
+        'gre' => 'greh',
+        'gri' => 'grí',
+        'gro' => 'gro',
+        'gru' => 'grú',
+        'gran' => 'grán',
+
+        // Trabadas PL / PR
+        'pla' => 'plá',
+        'ple' => 'ple',
+        'pli' => 'plí',
+        'plo' => 'plo',
+        'plu' => 'plú',
+        'plan' => 'plán',
+        'plar' => 'plár',
+        'plau' => 'pláu',
+        'pra' => 'prá',
+        'pre' => 'pre',
+        'pri' => 'prí',
+        'pro' => 'pro',
+        'pru' => 'prú',
+        'pran' => 'prán',
+        'prar' => 'prár',
+        'prin' => 'prín',
+        'pron' => 'prón',
+        'prue' => 'prué',
     ];
 
     /**
@@ -237,9 +361,10 @@ class ManageSyllableAudiosCommand extends Command
             }
         }
 
-        // 2. Sílabas de palabras de Nivel 2
-        $level2Words = Word::where('level', 2)->get(['word', 'syllables']);
-        foreach ($level2Words as $w) {
+        // 2. Sílabas de palabras de Nivel 2 y Nivel 3
+        $wordLevels = Word::whereIn('level', [2, 3])->get(['level', 'word', 'syllables']);
+        foreach ($wordLevels as $w) {
+            $levelNum = (int) $w->level;
             $syllables = is_array($w->syllables) ? $w->syllables : [];
             $wordName = (string) $w->word;
             foreach ($syllables as $syl) {
@@ -253,12 +378,12 @@ class ManageSyllableAudiosCommand extends Command
                         'original' => $raw,
                         'slug' => $slug,
                         'phonetic' => $this->resolvePhonetic($raw, null),
-                        'levels' => [2],
+                        'levels' => [$levelNum],
                         'words' => [$wordName],
                     ];
                 } else {
-                    if (! in_array(2, $result[$slug]['levels'], true)) {
-                        $result[$slug]['levels'][] = 2;
+                    if (! in_array($levelNum, $result[$slug]['levels'], true)) {
+                        $result[$slug]['levels'][] = $levelNum;
                     }
                     if (! in_array($wordName, $result[$slug]['words'], true)) {
                         $result[$slug]['words'][] = $wordName;
@@ -427,7 +552,7 @@ class ManageSyllableAudiosCommand extends Command
         $this->table(
             ['Métrica', 'Valor'],
             [
-                ['Total sílabas en Base de Datos (N1 + N2)', $total],
+                ['Total sílabas en Base de Datos (N1 + N2 + N3)', $total],
                 ['Audios MP3 disponibles en public/audio/syllables/', $availableCount],
                 ['Audios faltantes', count($missing)],
                 ['Cobertura de audios locales', "{$coverage}%"],

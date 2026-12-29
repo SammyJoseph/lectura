@@ -6,7 +6,7 @@ use App\Models\Student;
 use App\Models\User;
 use Livewire\Livewire;
 
-test('a new student automatically has level 1 unlocked and levels 2, 3, 4 locked', function () {
+test('a new student automatically has level 1 unlocked and levels 2, 3, 4, 5 locked', function () {
     $student = Student::create([
         'name' => 'Nicolás Progreso',
         'slug' => 'nicolas-progreso-'.uniqid(),
@@ -17,6 +17,7 @@ test('a new student automatically has level 1 unlocked and levels 2, 3, 4 locked
     expect($student->isLevelUnlocked(2))->toBeFalse();
     expect($student->isLevelUnlocked(3))->toBeFalse();
     expect($student->isLevelUnlocked(4))->toBeFalse();
+    expect($student->isLevelUnlocked(5))->toBeFalse();
 });
 
 test('admin can manually unlock any level independently', function () {
@@ -79,9 +80,11 @@ test('filament edit student form loads and updates level unlock states', functio
             'level_2_unlocked' => false,
             'level_3_unlocked' => false,
             'level_4_unlocked' => false,
+            'level_5_unlocked' => false,
         ])
         ->set('data.level_2_unlocked', true)
         ->set('data.level_3_unlocked', true)
+        ->set('data.level_5_unlocked', true)
         ->call('save')
         ->assertHasNoErrors();
 
@@ -89,4 +92,5 @@ test('filament edit student form loads and updates level unlock states', functio
     expect($student->isLevelUnlocked(2))->toBeTrue();
     expect($student->isLevelUnlocked(3))->toBeTrue();
     expect($student->isLevelUnlocked(4))->toBeFalse();
+    expect($student->isLevelUnlocked(5))->toBeTrue();
 });

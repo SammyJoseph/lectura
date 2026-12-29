@@ -74,7 +74,7 @@ class GameScreen extends Component
             ],
             2 => [
                 'name' => 'Palabras Mágicas',
-                'description' => 'Descubre palabras sencillas de 2 y 3 sílabas con objetos cotidianos',
+                'description' => 'Lee y arma tus primeras palabras con sílabas directas',
                 'theme' => 'from-emerald-50 to-teal-50 border-emerald-300 text-emerald-800',
                 'shadow' => '#10b981',
                 'border' => 'border-emerald-300',
@@ -85,8 +85,8 @@ class GameScreen extends Component
                 'progress_gradient' => 'linear-gradient(90deg, #34d399 0%, #10b981 100%)',
             ],
             3 => [
-                'name' => 'Frases Mágicas',
-                'description' => 'Lee, ordena y descubre frases y oraciones cortas',
+                'name' => 'Súper Palabras',
+                'description' => 'Domina sílabas trabadas, compuestas y palabras más desafiantes',
                 'theme' => 'from-amber-50 to-orange-50 border-amber-300 text-amber-800',
                 'shadow' => '#f59e0b',
                 'border' => 'border-amber-300',
@@ -97,8 +97,20 @@ class GameScreen extends Component
                 'progress_gradient' => 'linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)',
             ],
             4 => [
+                'name' => 'Frases Mágicas',
+                'description' => 'Lee, ordena y descubre frases y oraciones cortas',
+                'theme' => 'from-sky-50 to-cyan-50 border-sky-300 text-sky-800',
+                'shadow' => '#38bdf8',
+                'border' => 'border-sky-300',
+                'badge_class' => 'bg-sky-100 text-sky-800 border border-sky-300',
+                'unlocked_text' => 'text-sky-600',
+                'btn_class' => 'bg-sky-500 hover:bg-sky-600',
+                'btn_shadow' => '#0284c7',
+                'progress_gradient' => 'linear-gradient(90deg, #38bdf8 0%, #0ea5e9 100%)',
+            ],
+            5 => [
                 'name' => 'Pequeños Lectores',
-                'description' => 'Bases sólidas para continuar leyendo con éxito',
+                'description' => 'Lee pequeños cuentos de 3 a 4 oraciones y demuestra lo que entendiste',
                 'theme' => 'from-rose-50 to-pink-50 border-rose-300 text-rose-800',
                 'shadow' => '#f43f5e',
                 'border' => 'border-rose-300',
@@ -112,7 +124,7 @@ class GameScreen extends Component
 
         $this->levels = [];
 
-        for ($lvl = 1; $lvl <= 4; $lvl++) {
+        for ($lvl = 1; $lvl <= Student::TOTAL_LEVELS; $lvl++) {
             $prog = $progressMap->get($lvl);
             $dbCfg = $dbConfigs->get($lvl);
             $themeCfg = $themes[$lvl] ?? $themes[1];
@@ -176,7 +188,7 @@ class GameScreen extends Component
                 'stars' => $this->levels[$level]['stars'],
                 'target' => $this->levels[$level]['target'],
                 'words' => $this->getWordsForLevel($level),
-                'phrases' => $level === 3 ? $this->getPhrasesForLevel($level) : [],
+                'phrases' => $level === 4 ? $this->getPhrasesForLevel($level) : [],
             ]);
         }
     }
@@ -223,7 +235,7 @@ class GameScreen extends Component
     public function render(): View
     {
         $activeWords = $this->activeLevel > 0 ? $this->getWordsForLevel($this->activeLevel) : [];
-        $activePhrases = $this->activeLevel === 3 ? $this->getPhrasesForLevel(3) : [];
+        $activePhrases = $this->activeLevel === 4 ? $this->getPhrasesForLevel(4) : [];
 
         return view('livewire.game-screen', [
             'activeWords' => $activeWords,

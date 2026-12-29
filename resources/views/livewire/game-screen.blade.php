@@ -1,6 +1,6 @@
 <div class="w-full flex flex-col items-center">
 	{{-- ====================================================================
-	     1. MENÚ PRINCIPAL DE AVENTURA (SELECCIÓN DE 4 NIVELES)
+	     1. MENÚ PRINCIPAL DE AVENTURA (SELECCIÓN DE 5 NIVELES)
 	     ==================================================================== --}}
 	<div id="adventure-menu" class="adventure-container {{ $activeLevel === 0 ? '' : 'hidden' }}">
 			<!-- Barra superior de estudiante -->
@@ -41,7 +41,7 @@
 				</p>
 			</div>
 
-			<!-- Grid de 4 Niveles -->
+			<!-- Grid de 5 Niveles -->
 			<div class="level-grid">
 				@foreach ($levels as $lvl => $data)
 					<div class="level-card {{ $data['is_unlocked'] ? 'unlocked border-2 ' . ($data['border'] ?? 'border-indigo-300') : 'locked' }}">
@@ -132,7 +132,7 @@
 			</button>
 
 			<!-- Selector Mayúsculas / Minúsculas -->
-			<button id="btn-toggle-case" class="btn-3d btn-pill bg-purple-100 text-purple-800 border-purple-300"
+			<button id="btn-toggle-case" wire:ignore class="btn-3d btn-pill bg-purple-100 text-purple-800 border-purple-300"
 				style="--btn-shadow: #c084fc; box-shadow: 0 3px 0 #c084fc;" title="Cambiar MAYÚSCULAS / minúsculas">
 				<span>🔤</span>
 				<span id="label-case-desktop">MAYÚSCULAS</span>
@@ -140,14 +140,14 @@
 			</button>
 
 			<!-- Modo de juego: Aleatorio / Hablar / Armar (Nivel 2) -->
-			<button id="btn-toggle-mode" class="btn-3d btn-pill bg-indigo-100 text-indigo-800 border-indigo-300"
+			<button id="btn-toggle-mode" wire:ignore class="btn-3d btn-pill bg-indigo-100 text-indigo-800 border-indigo-300"
 				style="--btn-shadow: #818cf8; box-shadow: 0 3px 0 #818cf8;" title="Toca para cambiar modo">
 				<span id="mode-toggle-icon">🎲</span>
 				<span id="mode-toggle-label">Aleatorio</span>
 			</button>
 
 			<!-- Badge informativo fijo para Nivel 1 -->
-			<div id="badge-level1-mode" class="hidden btn-pill bg-indigo-100 text-indigo-800 border-indigo-300 font-extrabold text-xs py-1.5 px-3 flex items-center gap-1.5">
+			<div id="badge-level1-mode" wire:ignore class="hidden btn-pill bg-indigo-100 text-indigo-800 border-indigo-300 font-extrabold text-xs py-1.5 px-3 flex items-center gap-1.5">
 				<span>👂</span>
 				<span class="font-bold">Escucho y Toco</span>
 			</div>
@@ -160,7 +160,7 @@
 					🎤 LEO Y HABLO
 				</span>
 				<div class="flex items-center gap-1.5">
-					<span id="stage-badge" class="hidden text-xs font-black text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+					<span id="stage-badge" class="hidden text-xs font-black text-sky-800 bg-sky-100 border border-sky-300 px-2.5 py-0.5 rounded-full">
 						Etapa 1/3
 					</span>
 					<span id="level-name-badge" class="text-xs font-black text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">
@@ -259,59 +259,65 @@
 				<div id="tiles-pool" class="tiles-pool-box"></div>
 			</section>
 
-			<!-- Sección Nivel 3 - Modo A: Leo la Frase -->
-			<section id="section-level3-read" class="hidden w-full flex flex-col items-center">
+			<!-- Sección Nivel 4 - Modo A: Leo la Frase -->
+			<section id="section-phrases-read" class="hidden w-full flex flex-col items-center">
 				<div id="phrase-read-display" class="phrase-display-box my-2"></div>
 
-				<p class="text-[11px] sm:text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 mb-2 text-center">
-					Toca una palabra si necesitas ayuda 💡
-				</p>
-
-				<button id="btn-mic-l3" type="button" class="btn-3d mic-btn" title="Toca para leer la frase">
-					<span id="mic-icon-l3">🎤</span>
+				<button id="btn-mic-phrases" type="button" class="btn-3d mic-btn" title="Toca para leer la frase">
+					<span id="mic-icon-phrases">🎤</span>
 				</button>
 
-				<p id="mic-status-l3" class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mt-1 text-center">
+				<p id="mic-status-phrases" class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mt-1 text-center">
 					TOCA EL MICRÓFONO Y LEE EN VOZ ALTA
 				</p>
 
-				<a id="btn-parent-approve-l3" href="#"
+				<a id="btn-parent-approve-phrases" href="#"
 					class="mt-3 text-xs font-semibold text-slate-400 hover:text-slate-600 underline decoration-slate-300 transition-colors">
 					¿Lo leyó bien? Avanzar →
 				</a>
 			</section>
 
-			<!-- Sección Nivel 3 - Modo B: Ordena la Frase -->
-			<section id="section-level3-order" class="hidden w-full flex flex-col items-center mt-2">
+			<!-- Sección Nivel 4 - Modo B: Ordena la Frase -->
+			<section id="section-phrases-order" class="hidden w-full flex flex-col items-center mt-2">
 				<div id="phrase-slots-container" class="slots-box phrase-slots-box"></div>
 
 				<div id="phrase-tiles-pool" class="tiles-pool-box phrase-tiles-pool"></div>
 			</section>
 
-			<!-- Sección Nivel 3 - Modo C: ¿Tiene sentido? -->
-			<section id="section-level3-sense" class="hidden w-full flex flex-col items-center">
+			<!-- Sección Nivel 4 - Modo C: ¿Tiene sentido? -->
+			<section id="section-phrases-sense" class="hidden w-full flex flex-col items-center">
 				<div id="phrase-sense-display" class="phrase-display-box my-2"></div>
 
-				<p class="text-[11px] sm:text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 mb-3 text-center">
-					Toca una palabra si necesitas ayuda 💡
-				</p>
-
 				<p class="text-xs sm:text-sm font-black text-slate-600 uppercase tracking-wider mb-3 text-center">
-					¿Esta frase tiene sentido o es una locura?
+					¿Esta frase tiene sentido?
 				</p>
 
 				<div class="grid grid-cols-2 gap-3.5 w-full max-w-[360px]">
 					<button id="btn-sense-yes" type="button" class="btn-3d sense-btn sense-btn-yes">
 						<span class="text-3xl leading-none">✅</span>
-						<span class="font-display text-xl font-bold leading-tight">¡SÍ!</span>
-						<span class="text-[11px] font-extrabold opacity-90">Tiene sentido</span>
+						<span class="font-display text-2xl font-bold leading-tight">Sí</span>
 					</button>
 					<button id="btn-sense-no" type="button" class="btn-3d sense-btn sense-btn-no">
 						<span class="text-3xl leading-none">🤪</span>
-						<span class="font-display text-xl font-bold leading-tight">¡NO!</span>
-						<span class="text-[11px] font-extrabold opacity-90">Es una locura</span>
+						<span class="font-display text-2xl font-bold leading-tight">No</span>
 					</button>
 				</div>
+			</section>
+
+			<!-- Sección Nivel 5: Próximamente (Pequeños Cuentos) -->
+			<section id="section-coming-soon" class="hidden w-full flex flex-col items-center text-center py-6 px-2">
+				<div class="text-6xl mb-3">📚✨</div>
+				<h2 class="font-display text-2xl sm:text-3xl font-bold text-rose-600 mb-2">
+					¡Muy pronto!
+				</h2>
+				<p class="text-sm font-bold text-slate-500 max-w-xs mb-5">
+					Aquí vivirán los pequeños cuentos de 3 a 4 oraciones del Nivel 5.
+				</p>
+				<button wire:click="returnToMenu" type="button"
+					class="btn-3d py-3 px-6 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm"
+					style="--btn-shadow: #e11d48; box-shadow: 0 4px 0 #e11d48;">
+					🏠 Volver al Menú
+				</button>
 			</section>
 
 			<div id="feedback-banner"
@@ -338,7 +344,8 @@
 					</p>
 
 					<div class="flex flex-col gap-2">
-						<button wire:click="returnToMenu"
+						<button id="btn-unlock-return-menu" wire:click="returnToMenu"
+							onclick="document.getElementById('unlock-modal').classList.add('hidden')"
 							class="btn-3d w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm"
 							style="--btn-shadow: #d97706; box-shadow: 0 4px 0 #d97706;">
 							🚀 Ir al Menú de Niveles

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('phrases', function (Blueprint $table) {
             $table->id();
-            $table->unsignedTinyInteger('level')->default(3)->index();
+            $table->unsignedTinyInteger('level')->default(4)->index();
             $table->unsignedTinyInteger('stage')->default(1)->index();
             $table->string('text', 255);
             $table->string('emoji', 32);
